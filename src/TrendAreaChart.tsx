@@ -5,6 +5,8 @@
 // with LTTB downsampling; the table, tooltip and keys still use every point. Press S to hear it.
 // States: loading, error, empty (0 points), single point (dot + note), sparse (2-3 points: straight
 // segments with markers). Keyboard, touch and a table fallback built in.
+// compareIs="series": the compare line is another series, not a past period, so a percent gap would
+// mean nothing. The delta pills go and the hero prints its latest value instead.
 import { useId } from "react";
 import { ChartCard, DeltaPill, SparseNote, Stat, Tip, TipRow, type StateProps } from "./ChartCard";
 import { axisFormatter, fmt, fmtDate, pctChange, timeTicks, type Grain, type NumKind, type Polarity } from "./format";
@@ -17,7 +19,7 @@ export type TrendPoint = { date: Date | string; value: number | null; compare?: 
 
 export function TrendAreaChart({
   title, subtitle, data: raw, grain = "month", kind = "number", polarity = "up-good",
-  valueLabel = "This period", compareLabel = "Last period",
+  valueLabel = "This period", compareLabel = "Last period", compareIs = "period",
   target, annotations: annIn = [], events: evIn = [], forecastFrom: ffIn, bandLabel = "Likely range", height = 240, source, ...state
 }: StateProps & {
   title: string;
@@ -28,10 +30,12 @@ export function TrendAreaChart({
   polarity?: Polarity;
   valueLabel?: string;
   compareLabel?: string;
+  /** "series" when compare is a different series (coal vs solar), not a prior period. */
+  compareIs?: "period" | "series";
   /** Horizontal reference line: a goal, budget or benchmark. */
   target?: { value: number; label: string };
-  /** Short notes pinned to points. Keep to 1-2. */
-  annotations?: { index: number; text: string }[];
+  /** Short notes pinned to points. Keep to 1-2. on: "compare" pins to the compare line. */
+  annotations?: { index: number; text: string; on?: "value" | "compare" }[];
   /** Vertical rules for dated events (launch, outage, price change). Keep to 1-3. */
   events?: { index: number; text: string }[];
   /** Index where actuals end and forecast begins. Drawn dashed in a shaded range. */
@@ -53,7 +57,10 @@ export function TrendAreaChart({
   const at = (i: number) => kept.findIndex((k) => k >= i);
   const dropped = raw.length - kept.length;
   const n = data.length;
-  const annotations = annIn.map((a) => ({ ...a, index: at(a.index) })).filter((a) => a.index >= 0);
+  const pins = annIn.map((a) => ({ ...a, index: at(a.index) })).filter((a) => a.index >= 0);
+  // A compare note needs a compare reading. Without one it drops (a note says so), never moving
+  // to the other line.
+  const annotations = pins.filter((a) => a.on !== "compare" || isNum(data[a.index]?.compare));
   const events = evIn.map((e) => ({ ...e, index: at(e.index) })).filter((e) => e.index >= 0);
   // Forecast maps backward: the last actual is the last kept reading at or before ffIn, so a real
   // actual is never drawn or labeled as forecast.
@@ -62,9 +69,17 @@ export function TrendAreaChart({
   const noActual = ffIn != null && n > 0 && kept[0] > ffIn;
   const toDate = (d: TrendPoint) => (d.date instanceof Date ? d.date : new Date(d.date));
   const dates = data.map(toDate);
-  const hasCmp = n > 0 && data.every((d) => isNum(d.compare));
+  // The compare line joins across missing readings, like the value line. Table and tooltip say n/a.
+  const cmpIdx = data.flatMap((d, i) => (isNum(d.compare) ? [i] : []));
+  const hasCmp = cmpIdx.length > 0;
+  const cmpGaps = hasCmp ? n - cmpIdx.length : 0;
+  const lastCmp = cmpIdx[cmpIdx.length - 1] ?? -1;
+  const vsSeries = hasCmp && compareIs === "series";
 
-  const vals = useTween([...data.map((d) => d.value), ...(hasCmp ? data.map((d) => d.compare as number) : [])]);
+  const settled: number[] = [...data.map((d) => d.value), ...(hasCmp ? data.map((d) => (isNum(d.compare) ? d.compare : d.value)) : [])];
+  const tweened = useTween(settled);
+  // The tween lags a render when data grows (loading to loaded), so never index stale arrays.
+  const vals = tweened.length === settled.length ? tweened : settled;
   const v = vals.slice(0, n);
   const cv = hasCmp ? vals.slice(n) : [];
 
@@ -73,7 +88,7 @@ export function TrendAreaChart({
   const plotW = Math.max(40, width - axisW);
   const plotH = height - padT - padB;
   const hasBand = data.some((d) => d.low != null && d.high != null);
-  const all = [...data.map((d) => d.value), ...(hasCmp ? data.map((d) => d.compare as number) : []), ...(hasBand ? data.flatMap((d) => [d.low ?? d.value, d.high ?? d.value]) : []), target?.value ?? 0];
+  const all = [...data.map((d) => d.value), ...cmpIdx.map((i) => data[i].compare as number), ...(hasBand ? data.flatMap((d) => [d.low ?? d.value, d.high ?? d.value]) : []), target?.value ?? 0];
   const lo = Math.min(0, ...all);
   const ticks = niceTicks(lo, Math.max(...all, 0) * 1.04, plotH < 170 ? 3 : 4);
   const yMin = ticks[0], yMax = ticks[ticks.length - 1];
@@ -95,6 +110,10 @@ export function TrendAreaChart({
   const lastActual = forecastFrom != null ? Math.min(forecastFrom, n - 1) : n - 1;
   const latest = data[lastActual];
   const baseline = hasCmp ? latest?.compare ?? null : data[0]?.value ?? null;
+  const hasBase = !hasCmp || isNum(latest?.compare); // no compare reading at the latest point: no pill
+  // The newest compare reading the hero may show: never past the last actual.
+  const heroC = cmpIdx.filter((i) => i <= lastActual).pop() ?? -1;
+  const heroCmp = heroC >= 0 ? data[heroC].compare as number : null;
   const delta = latest && baseline != null && n > 1 ? pctChange(latest.value, baseline) : null;
 
   const table = n ? {
@@ -104,7 +123,7 @@ export function TrendAreaChart({
   } : undefined;
 
   const summary = n
-    ? `${title}. ${dropped ? `${n} readings of ${raw.length} ${grain}s` : `${n} ${grain}s`} from ${fmtDate(dates[0], grain)} to ${fmtDate(dates[n - 1], grain)}. Latest ${fmt(latest.value, kind)}. Low ${fmt(Math.min(...data.map((d) => d.value)), kind)}, high ${fmt(Math.max(...data.map((d) => d.value)), kind)}. ${n > 1 ? (latest.value > data[0].value ? "Up" : latest.value < data[0].value ? "Down" : "Flat") + " since the start." : ""}`
+    ? `${title}. ${dropped ? `${n} readings of ${raw.length} ${grain}s` : `${n} ${grain}s`} from ${fmtDate(dates[0], grain)} to ${fmtDate(dates[n - 1], grain)}. Latest ${fmt(latest.value, kind)}. Low ${fmt(Math.min(...data.map((d) => d.value)), kind)}, high ${fmt(Math.max(...data.map((d) => d.value)), kind)}. ${n > 1 ? (latest.value > data[0].value ? "Up" : latest.value < data[0].value ? "Down" : "Flat") + " since the start." : ""}${vsSeries ? ` ${compareLabel}, latest ${fmt(heroCmp, kind)}.` : ""}`
     : title;
 
   const pts: Pt[] = v.map((val, i) => [x(i), y(val)]);
@@ -121,7 +140,8 @@ export function TrendAreaChart({
   const actualPts = thin(0, lastActual + 1, pts, v);
   const fcPts = forecastFrom != null ? thin(lastActual, n, pts, v) : [];
   const cmpPts: Pt[] = cv.map((val, i) => [x(i), y(val)]);
-  const cmpDraw = hasCmp ? thin(0, n, cmpPts, cv) : [];
+  const cmpLine = cmpIdx.map((i) => cmpPts[i]);
+  const cmpDraw = dense ? lttb(cmpIdx.map((i) => cv[i]), Math.round(plotW * 1.5)).map((k) => cmpLine[k]) : cmpLine;
   const bandIdx = hasBand ? keepIdx(0, n, v).filter((i) => data[i].low != null && data[i].high != null) : [];
   const bandPath = bandIdx.length > 1
     ? `${linePath(bandIdx.map((i) => [x(i), y(data[i].high as number)] as Pt))}L${bandIdx.slice().reverse().map((i) => `${x(i).toFixed(1)},${y(data[i].low as number).toFixed(1)}`).join("L")}Z`
@@ -141,9 +161,24 @@ export function TrendAreaChart({
   const labels = new Map(xTicks.map((i, k) => [i, tickLabels[k]]));
 
   // Direct labels at the right end of each line, nudged apart if they collide.
-  let yA = pts[lastActual]?.[1] ?? 0;
-  let yC = cmpPts[n - 1]?.[1] ?? 0;
-  if (hasCmp && Math.abs(yA - yC) < 16) { const mid = (yA + yC) / 2; const s = yA <= yC ? -1 : 1; yA = mid + s * 8; yC = mid - s * 8; }
+  const split = (a: number, b: number) => {
+    if (!hasCmp || Math.abs(a - b) >= 16) return [a, b];
+    const mid = (a + b) / 2, s = a <= b ? -1 : 1;
+    return [mid + s * 8, mid - s * 8];
+  };
+  const [yA, yC] = split(pts[lastActual]?.[1] ?? 0, cmpPts[lastCmp]?.[1] ?? 0);
+  // Notes and end labels are placed from final values, so nothing flips during the entry tween.
+  const shown = annotations.filter((a) => a.index < n);
+  const onCmp = (a: { on?: string }) => a.on === "compare";
+  const [fA, fC] = n ? split(y(latest.value), hasCmp ? y(data[lastCmp].compare as number) : 0) : [0, 0];
+  const place = placeNotes(
+    shown.map((a) => ({ x: x(a.index), y: y(onCmp(a) ? data[a.index].compare as number : data[a.index].value), text: a.text })),
+    n > 1 && !dense ? [
+      { right: x(lastActual) - 6, y: fA, text: valueLabel, dy: [-8, 18] },
+      ...(hasCmp ? [{ right: x(lastCmp) - 6, y: fC, text: compareLabel, dy: fC > fA ? [18, -8] : [-8, 18] }] : []),
+    ] : [],
+    plotW, padT, padT + plotH,
+  );
 
   const bandAt = (i: number) => (data[i]?.low != null && data[i]?.high != null ? `${fmt(data[i].low as number, kind)} to ${fmt(data[i].high as number, kind)}` : "");
   const live = h != null && data[h] ? `${fmtDate(dates[h], grain)}: ${valueLabel} ${fmt(data[h].value, kind)}${hasCmp ? `, ${compareLabel} ${fmt(data[h].compare as number, kind)}` : ""}${bandAt(h) ? `, ${bandLabel.toLowerCase()} ${bandAt(h)}` : ""}${events.find((e) => e.index === h) ? `. ${events.find((e) => e.index === h)!.text}` : ""}` : "";
@@ -155,10 +190,11 @@ export function TrendAreaChart({
           <Stat
             label={noActual ? `${valueLabel}, forecast` : forecastFrom != null ? `${valueLabel}, latest actual` : valueLabel}
             value={fmt(latest.value, kind, { compact: false })}
-            extra={n > 1 && <DeltaPill delta={delta} polarity={polarity} label={hasCmp ? `vs ${compareLabel.toLowerCase()}` : "since start"} />}
+            extra={n > 1 && !vsSeries && hasBase && <DeltaPill delta={delta} polarity={polarity} label={hasCmp ? `vs ${compareLabel.toLowerCase()}` : "since start"} />}
           />
         )}
-        {n > 1 && <span className="pb-1 text-[12px] text-wc-muted">{hasCmp ? `vs ${compareLabel.toLowerCase()}` : `since ${fmtDate(dates[0], grain)}`}</span>}
+        {vsSeries && latest && <Stat label={noActual ? `${compareLabel}, forecast` : heroC >= 0 && heroC !== lastActual ? `${compareLabel}, ${fmtDate(dates[heroC], grain)}` : forecastFrom != null ? `${compareLabel}, latest actual` : compareLabel} value={fmt(heroCmp, kind, { compact: false })} />}
+        {n > 1 && !vsSeries && hasBase && <span className="pb-1 text-[12px] text-wc-muted">{hasCmp ? `vs ${compareLabel.toLowerCase()}` : `since ${fmtDate(dates[0], grain)}`}</span>}
       </div>
 
       <div ref={wrap} {...nav.bind} role="group" aria-roledescription="chart" aria-label={summary} aria-describedby={hintId} style={{ ...nav.bind.style, height }}>
@@ -222,7 +258,8 @@ export function TrendAreaChart({
             return <text x={x(i)} y={y(data[i].high as number) - 6} textAnchor="middle" fontSize="12" fill={c.accentInk}>{bandLabel}</text>;
           })()}
 
-          {hasCmp && n > 1 && <path d={path(cmpDraw)} fill="none" stroke={c.compare} strokeWidth="1.5" strokeDasharray="1 0" />}
+          {cmpDraw.length > 1 && <path d={path(cmpDraw)} fill="none" stroke={c.compare} strokeWidth="1.5" strokeDasharray="1 0" />}
+          {cmpDraw.length === 1 && n > 1 && <circle cx={cmpDraw[0][0]} cy={cmpDraw[0][1]} r="3" fill={c.compare} />}
           {area && <path d={area} fill={`url(#fill-${gid})`} />}
           {actualPts.length > 1 && <path d={path(actualPts)} fill="none" stroke={c.accent} strokeWidth="2.25" strokeLinejoin="round" strokeLinecap="round" />}
           {fcPts.length > 1 && <path d={path(fcPts)} fill="none" stroke={c.accent} strokeWidth="2" strokeDasharray="4 4" strokeLinecap="round" />}
@@ -234,18 +271,17 @@ export function TrendAreaChart({
           {/* Direct labels */}
           {n > 1 && h == null && !dense && (
             <g fontSize="12" fontWeight={500} textAnchor="end">
-              <text x={x(lastActual) - 6} y={yA - 8} fill={c.accentInk}>{valueLabel}</text>
-              {hasCmp && <text x={plotW - 6} y={yC + (yC > yA ? 18 : -8)} fill={c.muted}>{compareLabel}</text>}
+              {place.ends[0] != null && <text x={x(lastActual) - 6} y={yA + place.ends[0]} fill={c.accentInk}>{valueLabel}</text>}
+              {hasCmp && place.ends[1] != null && <text x={x(lastCmp) - 6} y={yC + place.ends[1]} fill={c.muted}>{compareLabel}</text>}
             </g>
           )}
 
-          {annotations.filter((a) => a.index < n).map((a) => {
-            const [ax, ay] = pts[a.index];
-            const up = ay - padT > 40;
-            const anchor = ax < 60 ? "start" : ax > plotW - 60 ? "end" : "middle";
+          {shown.map((a, k) => {
+            const [ax, ay] = (onCmp(a) ? cmpPts : pts)[a.index];
+            const { up, anchor } = place.notes[k];
             return (
-              <g key={a.index}>
-                <line x1={ax} x2={ax} y1={ay - 6} y2={up ? ay - 22 : ay + 22} stroke={c.ink2} />
+              <g key={`${a.index}-${a.on ?? "value"}`}>
+                <line x1={ax} x2={ax} y1={up ? ay - 6 : ay + 6} y2={up ? ay - 22 : ay + 22} stroke={c.ink2} />
                 <circle cx={ax} cy={ay} r="3.5" fill={c.surface} stroke={c.ink} strokeWidth="1.5" />
                 <text x={ax} y={up ? ay - 27 : ay + 34} textAnchor={anchor} fontSize="12" fill={c.ink2}>{a.text}</text>
               </g>
@@ -255,7 +291,7 @@ export function TrendAreaChart({
           {h != null && n > 1 && (
             <g>
               <line x1={x(h)} x2={x(h)} y1={padT} y2={padT + plotH} stroke={c.axis} />
-              {hasCmp && <circle cx={x(h)} cy={cmpPts[h][1]} r="4.5" fill={c.compare} stroke={c.surface} strokeWidth="2" />}
+              {isNum(data[h]?.compare) && <circle cx={x(h)} cy={cmpPts[h][1]} r="4.5" fill={c.compare} stroke={c.surface} strokeWidth="2" />}
               <circle cx={x(h)} cy={pts[h][1]} r="5" fill={c.accent} stroke={c.surface} strokeWidth="2" />
             </g>
           )}
@@ -272,12 +308,12 @@ export function TrendAreaChart({
         </svg>
 
         {h != null && data[h] && n > 1 && (
-          <Tip x={x(h)} y={Math.min(pts[h][1], hasCmp ? cmpPts[h][1] : Infinity) - 88} bound={plotW}>
+          <Tip x={x(h)} y={Math.min(pts[h][1], isNum(data[h].compare) ? cmpPts[h][1] : Infinity) - 88} bound={plotW}>
             <div className="mb-1 text-[12px] text-wc-tip-muted">{fmtDate(dates[h], grain)}{forecastFrom != null && (noActual || h > forecastFrom) ? " (forecast)" : ""}</div>
             <TipRow color={c.accent} label={valueLabel} value={fmt(data[h].value, kind, { compact: false })} />
             {bandAt(h) && <div className="text-[12px] text-wc-tip-muted">{bandLabel}: {fmt(data[h].low as number, kind)} to {fmt(data[h].high as number, kind)}</div>}
             {hasCmp && <TipRow color={c.compare} label={compareLabel} value={fmt(data[h].compare as number, kind, { compact: false })} />}
-            {hasCmp && (
+            {!vsSeries && isNum(data[h].compare) && (
               <div className="mt-1.5 border-t border-white/10 pt-1.5 text-[12px]">
                 <DeltaPill delta={pctChange(data[h].value, data[h].compare as number)} polarity={polarity} label={`vs ${compareLabel.toLowerCase()}`} />
               </div>
@@ -287,8 +323,49 @@ export function TrendAreaChart({
         <LiveRegion at={nav.pos} text={live} />
       </div>
       {dropped > 0 && <SparseNote>{dropped} of {raw.length} readings {dropped === 1 ? "has no value and is" : "have no value and are"} not plotted. View data shows {dropped === 1 ? "it" : "them"}.</SparseNote>}
+      {cmpGaps > 0 && <SparseNote>{cmpGaps} of {n} {compareLabel} readings {cmpGaps === 1 ? "is" : "are"} missing. The line joins across {cmpGaps === 1 ? "it" : "them"}.</SparseNote>}
+      {pins.length > annotations.length && <SparseNote>{pins.length - annotations.length} note{pins.length - annotations.length === 1 ? "" : "s"} left out: no {compareLabel} reading at that point.</SparseNote>}
       {n === 1 && <SparseNote>One reading so far. The trend line appears after the next update.</SparseNote>}
       {n > 1 && n < 4 && <SparseNote>Only {n} readings so far, so each one is marked.</SparseNote>}
     </ChartCard>
   );
+}
+
+type Box = { l: number; r: number; t: number; b: number };
+const textBox = (x: number, base: number, text: string, anchor: "start" | "middle" | "end"): Box => {
+  const w = text.length * 6.6, l = anchor === "start" ? x : anchor === "end" ? x - w : x - w / 2;
+  return { l, r: l + w, t: base - 12, b: base + 3 };
+};
+const hits = (p: Box, q: Box) => p.l < q.r + 4 && q.l < p.r + 4 && p.t < q.b + 2 && q.t < p.b + 2;
+
+/** Notes keep clear of the end labels. A note tries its usual side, then the other side, then the
+ *  other text anchor. If none clears, the end label moves to the far side of its line, and it drops
+ *  only when that fails too (the hero and tooltip still name the line). dy is an offset from y. */
+function placeNotes(
+  notes: { x: number; y: number; text: string }[],
+  ends: { right: number; y: number; text: string; dy: number[] }[],
+  plotW: number, top: number, bottom: number,
+) {
+  const inside = (b: Box) => b.l >= 0 && b.r <= plotW && b.t >= 0 && b.b <= bottom;
+  const endBox = (i: number, dy: number) => textBox(ends[i].right, ends[i].y + dy, ends[i].text, "end");
+  const home = ends.map((e, i) => endBox(i, e.dy[0]));
+  const taken: Box[] = [];
+  const placed = notes.map((a) => {
+    const w = a.text.length * 6.6;
+    const auto = a.x < w / 2 + 2 ? "start" as const : a.x > plotW - w / 2 - 2 ? "end" as const : "middle" as const;
+    const other = auto === "end" ? "start" as const : "end" as const;
+    const first = a.y - top > 40;
+    const tries = [first, !first].flatMap((up) => [auto, other].map((anchor) => ({ up, anchor, box: textBox(a.x, up ? a.y - 27 : a.y + 34, a.text, anchor) })));
+    const fit = tries.filter((t) => inside(t.box) && !taken.some((b) => hits(t.box, b)));
+    const pick = fit.find((t) => !home.some((b) => hits(t.box, b))) ?? fit[0] ?? tries[0];
+    taken.push(pick.box);
+    return { up: pick.up, anchor: pick.anchor };
+  });
+  const out: (number | null)[] = [];
+  ends.forEach((e, i) => {
+    const others = out.flatMap((dy, k) => (dy == null ? [] : [endBox(k, dy)]));
+    const dy = e.dy.find((d, k) => { const b = endBox(i, d); return (k === 0 || inside(b)) && ![...taken, ...others].some((q) => hits(b, q)); });
+    out.push(dy ?? null);
+  });
+  return { notes: placed, ends: out };
 }

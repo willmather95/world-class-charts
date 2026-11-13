@@ -1,6 +1,6 @@
 # world-class-charts
 
-18 React chart and KPI components with every state, dark mode and brand theming built in. 11 plotted charts add arrow-key navigation; the other 7 carry their values as text and have no key model. They draw plain SVG and HTML, so there is no chart library to install.
+20 React chart and KPI components with every state, dark mode and brand theming built in. 13 plotted charts add arrow-key navigation; the other 7 carry their values as text and have no key model. They draw plain SVG and HTML, so there is no chart library to install.
 
 Built for React 19 and Tailwind CSS v4. MIT licensed.
 
@@ -111,6 +111,8 @@ Date labels use the runtime's time zone. When you server-render, the server and 
 | `BulletChart` | Actual vs target on bands |
 | `Waterfall` | How a start value becomes an end value |
 | `SlopeChart` | Before vs after for a few items |
+| `LineChart` | 2 to 6 series over time, labeled at the line ends |
+| `ScatterPlot` | Two measures across up to 500 items, a shape per group |
 
 Shared parts are exported too: `ChartCard`, `Tip`, `DataTable`, `ChartPrefs` and the `format.ts` number and date helpers.
 

@@ -6,9 +6,9 @@ description: >-
   every state, a semantic token layer for brand theming and dark mode, and a QA rubric. Use for
   any chart, KPI card or dashboard work, or when a chart looks flat, generic or default.
 metadata:
-  templates: 18 charts + shared card, tokens, format, interaction, sound (no chart library)
+  templates: 20 charts + shared card, tokens, format, interaction, sound (no chart library)
   checks: tsc strict, contrast.mjs (WCAG + CVD), Playwright and axe tests, Recharts demo tests, Chartability audit
-  updated: 2026-10-31
+  updated: 2026-11-01
 ---
 
 # World-class charts
@@ -43,7 +43,7 @@ every state, and fits the brand. This skill is the recipe and the parts.
 
 | Template | For |
 |---|---|
-| `TrendAreaChart` | One measure over time: compare line, target, annotations, `events`, forecast with a labeled range (`bandLabel`) |
+| `TrendAreaChart` | One measure over time: compare line (`compareIs="series"` when it is another series, not a past period), target, annotations (`on: "compare"` pins to the compare line), `events`, forecast with a labeled range (`bandLabel`) |
 | `PairedBars` | Two measures per period (in vs out), active period lit |
 | `StackedBars` | Parts of a total over time, `mode="stacked"` or `"percent"`, `picker` to hide parts |
 | `DeltaBars` | This vs last per item (`compare`) or change around zero (`change`) |
@@ -59,8 +59,10 @@ every state, and fits the brand. This skill is the recipe and the parts.
 | `SankeyFlow` | Where a total goes: income to buckets to items. 2 to 4 columns, keyboard by flow |
 | `SmallMultiples` | One measure split by group, every panel on one shared scale |
 | `BulletChart` | Actual vs target on bands, built to Few's spec |
-| `Waterfall` | How a start value becomes an end value, step by step |
+| `Waterfall` | How a start value becomes an end value, step by step. `polarity="down-good"`, or `good` on a step, reads a fall as good news with a check mark too |
 | `SlopeChart` | Before vs after for a few items, rank changes stand out |
+| `LineChart` | 2 to 6 series over time: direct end labels, `highlight` one line, `gaps="break"` or `"join"`, `zero` to force the axis, dash per series with Patterns, Up/Down between lines |
+| `ScatterPlot` | x/y across up to 500 items: `size`, `group` (a shape per group), `highlight` labels, optional `trend` and `quadrants`, keys walk the points in x order |
 
 Shared parts: `ChartCard` (frame, states, skeletons, "View data" table, `Tip`), `interaction.tsx`
 (`usePlotNav` with H/L/N/P jumps, `LiveRegion`, sortable `DataTable`, `ShareState` for URL state),

@@ -131,20 +131,22 @@ export function fmtDuration(sec: number): string {
 }
 
 /** Axis formatter: picks one decimal count for the whole axis so labels line up. */
-/** Fewest decimals (0-2) that show a tick step exactly, so 2.5K never rounds to "3K". */
-const decimalsFor = (step: number) => (Number.isInteger(+step.toFixed(6)) ? 0 : Number.isInteger(+(step * 10).toFixed(6)) ? 1 : 2);
+/** Fewest decimals that show a tick step exactly, so 2.5K never rounds to "3K" and a zoomed axis
+ *  never prints the same label twice. */
+const decimalsFor = (step: number) => {
+  for (let d = 0; d <= 12; d++) { const v = step * 10 ** d; if (Math.round(v) >= 1 && Math.abs(v - Math.round(v)) < 1e-7) return d; }
+  return 12;
+};
 
 export function axisFormatter(ticks: number[], kind: NumKind = "number", o: FmtOpts = {}) {
   const max = Math.max(...ticks.map(Math.abs), 0);
   const compact = o.compact ?? max >= 10_000;
   const step = ticks.length > 1 ? Math.abs(ticks[1] - ticks[0]) : max;
-  let decimals = 0;
-  if (kind === "percent") decimals = step * 100 < 1 ? 1 : 0;
-  else if (compact) {
-    const unit = max >= 1e12 ? 1e12 : max >= 1e9 ? 1e9 : max >= 1e6 ? 1e6 : 1e3;
-    decimals = decimalsFor(step / unit);
-  } else decimals = decimalsFor(step);
-  return (v: number) => (v === 0 && kind !== "percent" ? "0" : fmt(v, kind, { ...o, compact, decimals }));
+  const unit = max >= 1e12 ? 1e12 : max >= 1e9 ? 1e9 : max >= 1e6 ? 1e6 : 1e3;
+  // A narrow range on big numbers: 1,000,010 reads better than 1.00001M.
+  const exact = compact && o.compact == null && decimalsFor(step / unit) > 2;
+  const decimals = kind === "percent" ? decimalsFor(step * 100) : compact && !exact ? decimalsFor(step / unit) : decimalsFor(step);
+  return (v: number) => (v === 0 && kind !== "percent" ? "0" : fmt(v, kind, { ...o, compact: compact && !exact, decimals }));
 }
 
 /**

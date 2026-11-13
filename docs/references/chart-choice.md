@@ -9,7 +9,7 @@ sentence. Then pick the chart. If two charts fit, pick the one with fewer marks.
 |---|---|---|---|
 | What is the number right now? | Stat with a change pill (`StatStrip`, `KpiSparkCard`) | Big number + sentence | A chart with one bar |
 | How did one measure move over time? | Line or area (`TrendAreaChart`) | Columns for under 12 discrete periods | Pie, radial, 3D |
-| Is it better or worse than last period? | Line with a gray compare line (`TrendAreaChart` `compare`) | `DeltaBars` compare mode | Two separate charts side by side |
+| Is it better or worse than last period? | Line with a gray compare line (`TrendAreaChart` `compare`; `compareIs="series"` when it is not a past period) | `DeltaBars` compare mode | Two separate charts side by side |
 | Two flows per period (in vs out, new vs lost)? | Paired columns (`PairedBars`) | Diverging columns | Stacked bars (hides the gap) |
 | Which items are biggest? | Sorted horizontal bars (`DeltaBars`, `CategoryBreakdown` list) | Table | Pie with more than 3 slices |
 | How did each item change? | Diverging bars around zero (`DeltaBars mode="change"`) | Table with delta pills | Two bars per item when only the change matters |
@@ -26,7 +26,9 @@ sentence. Then pick the chart. If two charts fit, pick the one with fewer marks.
 | Who rose and who fell between two points in time? | Slope lines (`SlopeChart`) | `RangeBars variant="dumbbell"` | A line chart with 8+ lines |
 | Is each measure on target? | Bullet bars with bands (`BulletChart`) | `GoalProgress` for one measure | Gauges and dials |
 | Where does each item sit between a low and a high? | Floating bars (`RangeBars`) | Table with min and max | Bars from zero when only the spread matters |
-| How do many series trend, side by side? | Small multiples on one scale (`SmallMultiples`) | `SparkTable` | One line chart with 5+ lines |
+| How do 2 to 6 series compare over time? | Lines labeled at the ends (`LineChart`, `highlight` one past 4 lines) | Small multiples | A legend, or two y axes |
+| How do many series trend, side by side? | Small multiples on one scale (`SmallMultiples`) | `SparkTable` | One line chart with 7+ lines |
+| Do two measures move together across items? | Scatter (`ScatterPlot`, `trend` if it earns its place) | `SlopeChart` for two points in time | Two lines on two axes |
 
 ## Rules of thumb
 

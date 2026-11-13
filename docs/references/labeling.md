@@ -5,8 +5,10 @@ most important part of the job. Label the data, not a legend box.
 
 ## Direct labels over legends
 
-- **Lines:** put the series name at the right end of each line, in the line's color
-  (`TrendAreaChart` does this and nudges labels apart when they collide).
+- **Lines:** put the series name at the right end of each line and nudge labels apart when they
+  collide. `TrendAreaChart` sets the name in the line's color. `LineChart` sets it in ink, because
+  the categorical colors reach 3:1, not the 4.5:1 text needs, and ties it to the line with a
+  colored end dot and a leader. A line that stopped early is named at its own last point.
 - **Stacked columns:** name each segment beside the last column (`StackedBars`).
 - **Bars:** put the value at the end of the bar, or on the active bar only.
 - **Use a key only when** labels cannot fit (phones, more than 6 series). Put it above the plot,

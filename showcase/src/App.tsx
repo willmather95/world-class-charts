@@ -59,7 +59,7 @@ export function App() {
       <header className="mt-12 max-w-[820px] md:mt-20">
         <p className="text-[14px] font-medium text-wc-muted">World electricity, {meta.firstYear} to {meta.lastYear}</p>
         <h1 className="mt-3 text-[38px] font-semibold leading-[1.06] tracking-[-0.03em] md:text-[60px]">
-          In {meta.lastYear}, solar and wind supplied almost all of the world's new electricity
+          Solar and wind added {fmt(solarWindGrowth, "number", { compact: false, decimals: 0 })} TWh in {meta.lastYear}. All generation grew {fmt(growth, "number", { compact: false, decimals: 0 })}
         </h1>
         <p className="mt-5 max-w-[62ch] text-[18px] leading-relaxed text-wc-ink-2">
           Generation grew by {twh(growth)}. Solar and wind added {twh(solarWindGrowth)}. Coal fell, yet it still makes {fmt(last.coal / solarWind(last), "number", { decimals: 1 })} times as much power as the two combined.
@@ -72,7 +72,7 @@ export function App() {
         <KpiSparkCard title="Low-carbon share" value={last.lowCarbon} kind="percent" note={`${pct(prev.lowCarbon)} in ${prev.year}`} series={world.map((r) => r.lowCarbon)} source={SOURCE} />
       </div>
 
-      <Section title="Nearly all the growth came from two sources" text={`Solar alone covered ${pct(step("Solar") / growth)} of the rise. Solar and wind together covered ${pct(solarWindGrowth / growth)}. Green bars add generation and red bars remove it, so coal's red bar is a fall in coal, not a bad result.`}>
+      <Section title="Almost equal to the whole rise, in net terms" text={`Generation rose ${twh(growth)}. Solar and wind added ${twh(solarWindGrowth)}, while gas and nuclear also grew and coal and oil fell. Green bars add generation and red bars remove it, so coal's red bar is a fall in coal, not a bad result.`}>
         <Waterfall
           title="Change in world generation, TWh" subtitle={`Solar added ${twh(step("Solar"))} and wind ${twh(step("Wind"))}. Coal lost ${twh(-step("Coal"))}.`}
           start={{ label: `${prev.year}`, value: 0 }} steps={steps} endLabel={`${last.year}`} source={`${SOURCE} ${prev.year} is the zero line.`} height={300}
@@ -82,7 +82,7 @@ export function App() {
       <Section title="The mix moved slowly, then quickly" text={`Solar overtook wind in ${last.year}. Coal's share is the lowest since at least ${meta.firstYear}, but it is still the largest single source.`}>
         <div className="grid items-start gap-4 lg:grid-cols-2">
           <StackedBars title="World electricity mix" subtitle={`Solar and wind rose from ${pct(share(solarWind(first), first))} to ${pct(share(solarWind(last), last))}. Coal slipped from ${pct(share(first.coal, first))} to ${pct(share(last.coal, last))}.`} series={mixSeries} data={mix} mode="percent" height={300} source={SOURCE} />
-          <TrendAreaChart title="Solar and wind vs coal, TWh" subtitle={`Coal hit ${twh(coalHigh.coal)} in ${coalHigh.year}, then dipped. One fall does not prove a peak.`} data={trend} grain="year" valueLabel="Solar and wind" compareLabel="Coal" annotations={[{ index: coalHighIndex, text: `${coalHigh.year} high` }]} height={300} source={SOURCE} />
+          <TrendAreaChart title="Solar and wind vs coal, TWh" subtitle={`Coal hit ${twh(coalHigh.coal)} in ${coalHigh.year}, then dipped. One fall does not prove a peak.`} data={trend} grain="year" valueLabel="Solar and wind" compareLabel="Coal" compareIs="series" annotations={[{ index: coalHighIndex, text: `${coalHigh.year} high`, on: "compare" }]} height={300} source={SOURCE} />
         </div>
       </Section>
 

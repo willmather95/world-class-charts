@@ -24,8 +24,10 @@ a screenshot and says "make one like that".
 | Headline KPIs | Row of stats split by hairlines | `StatStrip` | |
 | Single KPI | Number, pill, sparkline | `KpiSparkCard` | |
 | Flow between groups (sankey) | Ribbons from sources to uses | `SankeyFlow` (own layout, no library) | 2-3 columns, about 12 nodes |
-| Many small trends, same scale | Grid of mini lines, synced crosshair | `SmallMultiples` | Replaces a 5+ line chart |
+| Several series over time | Lines with labels at the ends | `LineChart` | 2 to 6 lines. `highlight` one past 4 |
+| Two measures across items | Dots, a shape per group, a few named | `ScatterPlot` | Up to 500 points. `size`, `trend`, `quadrants` |
+| Many small trends, same scale | Grid of mini lines, synced crosshair | `SmallMultiples` | Replaces a 7+ line chart |
 | Value vs target per item | Thin bar over gray bands, target tick | `BulletChart` | Replaces gauges; each row has its own scale |
-| Bridge from start to end | Floating steps on a running total | `Waterfall` | Gains and losses by polarity |
+| Bridge from start to end | Floating steps on a running total | `Waterfall` | Gains and losses by polarity, or `good` per step |
 | Rank change between two points | Two columns joined by slope lines | `SlopeChart` | Name 1-3 items with `highlight` |
 | Unit split (hex or dot grid) | Grid of units in 2-3 colors | Adapt `BudgetCard` dots | Pair with numbers |

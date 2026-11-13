@@ -7,6 +7,8 @@ after the gap work: position in the live text, jump keys, table sort, shared sta
 summaries, the series picker, patterns and more contrast, and Firefox and WebKit runs.
 Re-audited on 2026-11-01 after a code review. Three rows that claimed "every chart" were checked
 against the templates and moved from Pass to Fail (2, 30 and 48). No other row was changed.
+`LineChart` and `ScatterPlot` were added later on 2026-11-01 and are not part of this audit, so the
+counts below still cover the 18. Both use `usePlotNav` and have View data and CSV.
 
 Chartability counts failures. It is not a pass mark. When a test is unclear, the workbook says to
 assume a failure. "Not verified" means we had no way to test it here. Most of those need a real

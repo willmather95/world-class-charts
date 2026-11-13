@@ -1,9 +1,9 @@
 import { createRoot } from "react-dom/client";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import {
   TrendAreaChart, PairedBars, StackedBars, DeltaBars, GoalProgress, BudgetCard, CategoryBreakdown,
   RadialBars, CalendarHeatmap, SparkTable, KpiSparkCard, StatStrip, SankeyFlow, RangeBars,
-  SmallMultiples, BulletChart, Waterfall, SlopeChart, ChartPrefs, ShareState,
+  SmallMultiples, BulletChart, Waterfall, SlopeChart, LineChart, ScatterPlot, ChartPrefs, ShareState,
 } from "./templates";
 
 // Deterministic sample data so screenshots are stable.
@@ -47,6 +47,35 @@ const multiples = [
 ];
 const spark = (base: number, drift: number) => Array.from({ length: 12 }, (_, i) => Math.round(base + drift * i + (rnd() - 0.5) * base * 0.2));
 
+// Own generator, so the sample data above keeps its values.
+let seed2 = 11;
+const rnd2 = () => ((seed2 = (seed2 * 48271) % 2147483647) / 2147483647);
+const plans = [
+  { key: "starter", label: "Starter", values: [820, 840, 860, 900, 880, 870, 850, 860, 840, 830, 820, 810] },
+  { key: "team", label: "Team", values: [420, 480, 560, 640, 720, 850, 930, 1010, 1090, 1180, 1260, 1340] },
+  { key: "business", label: "Business", values: [300, 320, 330, null, null, 390, 420, 430, 460, 470, 500, 520] },
+  { key: "free", label: "Free trial", values: [640, 620, 610, 600, 580, 590, 560, 570, 540, 530, 510, 500] },
+];
+const close = ["North", "South", "East", "West", "Central", "Coast"].map((label, p) => ({ key: label, label, values: months.map((_, i) => 0.031 + p * 0.0006 + Math.sin(i / 2 + p) * 0.004) }));
+const brands = ["Acme", "Globex", "Initech", "Umbrella", "Hooli", "Stark", "Wayne", "Tyrell", "Cyberdyne", "Wonka", "Vandelay", "Soylent"];
+const spendData = Array.from({ length: 48 }, (_, i) => {
+  const x = Math.round(900 + rnd2() * 8200), group = ["Search", "Social", "Email"][i % 3];
+  return { label: i < brands.length ? brands[i] : `Account ${i + 1}`, x, y: Math.round(x * (2 + (i % 3) * 0.7) + (rnd2() - 0.5) * 7000 + 3000), size: Math.round(5 + rnd2() * 95), group };
+});
+const cloud = Array.from({ length: 500 }, (_, i) => { const a = rnd2() * 100, g = i % 4; return { label: `Item ${i + 1}`, x: Math.round(a * 10) / 10, y: Math.round((40 + a * (0.4 + g * 0.25) + (rnd2() - 0.5) * 34) * 10) / 10, group: ["A", "B", "C", "D"][g] }; });
+const energy = [2019, 2020, 2021, 2022, 2023, 2024, 2025].map((yr, i) => ({ date: new Date(yr, 0, 1), value: [2800, 3200, 3700, 4400, 5100, 6000, 6900][i], compare: [9700, 9400, 9900, 10200, 10400, 10600, 10450][i] }));
+
+// Moving the quadrant line far outside the data rescales the axes, so every mark must move.
+function MovingQuadrant() {
+  const [far, setFar] = useState(false);
+  return (
+    <div>
+      <button type="button" className="mb-2 min-h-6 text-[13px] underline" onClick={() => setFar(true)}>Move the line</button>
+      <ScatterPlot title="Scatter rescale" data={[{ label: "One", x: 40, y: 12 }, { label: "Two", x: 60, y: 22 }]} xLabel="X" yLabel="Y" quadrants={{ x: far ? 400 : 50, y: 15 }} />
+    </div>
+  );
+}
+
 function Set({ dark, title, brand }: { dark?: boolean; title: string; brand?: string }) {
   return (
     <section data-brand={brand} className={`${dark ? "dark" : ""} bg-wc-page px-6 py-10 font-wc text-wc-ink @container`}>
@@ -77,6 +106,47 @@ function Set({ dark, title, brand }: { dark?: boolean; title: string; brand?: st
         <Span2><Waterfall title="Profit bridge" subtitle="Price gains covered the cost rise" kind="currency" start={{ label: "2025", value: 420000 }} endLabel="2026" steps={[
           { label: "Volume", value: 64000 }, { label: "Price", value: 91000 }, { label: "Costs", value: -118000 }, { label: "FX", value: -22000 }, { label: "Other", value: 9000 },
         ]} source="Sample data" /></Span2>
+        <Span2><Waterfall title="Cost bridge" subtitle="Lower cost is the goal. Savings are the good news" kind="currency" polarity="down-good" start={{ label: "2025", value: 800000 }} endLabel="2026" steps={[
+          { label: "Energy", value: -61000 }, { label: "Freight", value: 34000 }, { label: "Staff", value: -18000 }, { label: "Rent", value: 12000 },
+        ]} source="Sample data" /></Span2>
+        <Span2><Waterfall title="Mixed bridge" subtitle="A fall in costs helped profit" kind="currency" start={{ label: "2025", value: 420000 }} endLabel="2026" steps={[
+          { label: "Sales", value: -40000 }, { label: "Cost cuts", value: -30000, good: true }, { label: "Fees", value: 12000, good: false },
+        ]} source="Sample data" /></Span2>
+        <Span2><TrendAreaChart title="Solar vs coal" subtitle="Coal peaked in 2024, then dipped" data={energy} grain="year" valueLabel="Solar and wind" compareLabel="Coal" compareIs="series" annotations={[{ index: 5, text: "2024 high", on: "compare" }]} source="Sample data" /></Span2>
+        <Span2><TrendAreaChart title="Bad data: compare" subtitle="Two compare readings are missing" grain="year" valueLabel="Solar and wind" compareLabel="Coal" compareIs="series"
+          annotations={[{ index: 2, text: "Missing coal note", on: "compare" }, { index: 3, text: "Coal note", on: "compare" }]}
+          data={energy.slice(0, 6).map((d, i) => ({ ...d, compare: i === 2 || i === 5 ? null : d.compare }))} /></Span2>
+        <TrendAreaChart title="Bad data: all forecast series" subtitle="The compare label does not say actual" forecastFrom={1} compareLabel="Coal" compareIs="series"
+          data={[null, null, 30, 40].map((value, i) => ({ date: new Date(2026, i, 1), value, compare: 20 + i }))} />
+        <TrendAreaChart title="Zoomed percent axis" subtitle="Ticks stay distinct" kind="percent" valueLabel="Rate" data={[0.1, 0.12, 0.2, 0.17].map((value, i) => ({ date: new Date(2026, i, 1), value }))} />
+        <TrendAreaChart title="Note at line end" subtitle="The note lands on the Coal end label" data={energy} grain="year" valueLabel="Solar and wind" compareLabel="Coal" compareIs="series" annotations={[{ index: 6, text: "Latest coal reading", on: "compare" }]} />
+        <Span2><LineChart title="Signups by plan" subtitle="Team overtook Starter in June" dates={smDates} series={plans} highlight="team" source="Sample data" /></Span2>
+        <Span2><LineChart title="Prices by region" subtitle="Six regions end within a point of each other" dates={smDates} series={close} kind="percent" source="Sample data" /></Span2>
+        <Span2><ScatterPlot title="Ad spend vs revenue" subtitle="Email earns the most per dollar" data={spendData} xLabel="Ad spend" yLabel="Revenue" xKind="currency" yKind="currency" sizeLabel="Deals" highlight={["Acme", "Globex", "Initech", "Umbrella", "Hooli", "Stark"]} trend source="Sample data" /></Span2>
+        <Span2><ScatterPlot title="500 items" subtitle="The cap: one mark per item, one shape per group" data={cloud} xLabel="Age" yLabel="Score" quadrants={{ x: 50, y: 60 }} source="Sample data" /></Span2>
+        <LineChart title="Line with long names" subtitle="The names will not fit at the ends, so a key takes over" dates={smDates.slice(0, 6)} series={[{ key: "a", label: "Enterprise customers in North America", values: [1, 3, 4, 6, 7, 9] }, { key: "b", label: "Self-serve customers across Europe", values: [2, 2, 3, 3, 4, 5] }]} />
+        <LineChart title="Line that joins gaps" subtitle="Joined on purpose, and the note says so" gaps="join" dates={smDates.slice(0, 6)} series={[{ key: "a", label: "Alpha", values: [120, null, 150, 170, null, 190] }, { key: "b", label: "Beta", values: [100, 105, null, 118, 124, 131] }]} />
+        <LineChart title="Line loading" dates={[]} series={[]} status="loading" />
+        <LineChart title="Line error" dates={[]} series={[]} status="error" onRetry={() => {}} />
+        <LineChart title="Line empty" dates={smDates} series={[{ key: "a", label: "Alpha", values: months.map(() => null) }]} emptyText="No readings in this range yet." />
+        <LineChart title="Line single" dates={smDates.slice(0, 1)} series={[{ key: "a", label: "Alpha", values: [120] }, { key: "b", label: "Beta", values: [90] }]} />
+        <LineChart title="Line sparse" dates={smDates.slice(0, 3)} series={[{ key: "a", label: "Alpha", values: [120, 140, 150] }, { key: "b", label: "Beta", values: [90, 110, 95] }]} />
+        <LineChart title="Line stopped early" subtitle="Beta ended in April" dates={smDates.slice(0, 6)} series={[{ key: "a", label: "Alpha", values: [120, 130, 125, 140, 150, 160] }, { key: "b", label: "Beta", values: [300, 320, 310, 330, null, null] }]} />
+        <LineChart title="Line all negative" kind="percent" dates={smDates.slice(0, 5)} series={[{ key: "a", label: "Alpha", values: [-0.2, -0.25, -0.22, -0.3, -0.28] }, { key: "b", label: "Beta", values: [-0.26, -0.21, -0.29, -0.24, -0.27] }]} />
+        <LineChart title="Line narrow percent" kind="percent" dates={smDates.slice(0, 5)} series={[{ key: "a", label: "Alpha", values: [0.0301, 0.0302, 0.0304, 0.0303, 0.0302] }, { key: "b", label: "Beta", values: [0.0304, 0.0303, 0.0301, 0.0302, 0.0303] }]} />
+        <LineChart title="Line key with highlight" highlight="a" dates={smDates.slice(0, 6)} series={[{ key: "a", label: "Enterprise customers in North America", values: [1, 3, 4, 6, 7, 9] }, { key: "b", label: "Self-serve customers across Europe", values: [2, 2, 3, 3, 4, 5] }, { key: "c", label: "Partner-led customers across Asia", values: [3, 4, 3, 5, 4, 4] }]} />
+        <MovingQuadrant />
+        <ScatterPlot title="Scatter sizes" data={[{ label: "Big", x: 10, y: 10, size: 400 }, { label: "Mid", x: 20, y: 20, size: 100 }, { label: "Tiny", x: 30, y: 30, size: 1 }]} xLabel="X" yLabel="Y" />
+        <ScatterPlot title="Scatter stale highlight" highlight={["Nobody"]} data={spendData.slice(0, 9)} xLabel="X" yLabel="Y" />
+        <ScatterPlot title="Scatter partial group" data={[{ label: "One", x: 1, y: 2, group: "Named" }, { label: "Two", x: 2, y: 3 }, { label: "Three", x: 3, y: 5, group: "Named" }]} xLabel="X" yLabel="Y" />
+        <ScatterPlot title="Scatter ten groups" data={Array.from({ length: 10 }, (_, i) => ({ label: `P${i}`, x: i, y: i * 2, group: `G${i}` }))} xLabel="X" yLabel="Y" />
+        <ScatterPlot title="Bad data: no usable rows" data={[{ label: "No y", x: 1, y: null }, { label: "No x", x: null, y: 2 }]} xLabel="X" yLabel="Y" />
+        <ScatterPlot title="Scatter loading" data={[]} xLabel="X" yLabel="Y" status="loading" />
+        <ScatterPlot title="Scatter error" data={[]} xLabel="X" yLabel="Y" status="error" onRetry={() => {}} />
+        <ScatterPlot title="Scatter empty" data={[]} xLabel="X" yLabel="Y" emptyText="No accounts in this range yet." />
+        <ScatterPlot title="Scatter single" data={[{ label: "Only one", x: 40, y: 12 }]} xLabel="X" yLabel="Y" />
+        <ScatterPlot title="Scatter sparse" trend data={[{ label: "One", x: 40, y: 12 }, { label: "Two", x: 60, y: 22 }, { label: "Three", x: 70, y: 18 }]} xLabel="X" yLabel="Y" />
+        <ScatterPlot title="Bad data: scatter" data={[{ label: "Fine", x: 40, y: 12 }, { label: "No y", x: 50, y: null }, { label: "No x", x: null, y: 9 }, { label: "Also fine", x: 60, y: 30 }]} xLabel="X" yLabel="Y" />
         <Span2><TrendAreaChart title="Server load, 10,000 readings" subtitle="Drawn from 10,000 hourly points. Spikes kept" data={dense} grain="day" valueLabel="Requests per second" source="Sample data" /></Span2>
         <KpiSparkCard title="Signups" value={1284} delta={0.142} note="last 30 days" series={spark(30, 3)} showMinMax source="Sample data" />
         <PairedBars title="Money in vs out" subtitle="June spending ran above income" data={paired} aLabel="In" bLabel="Out" kind="currency" activeIndex={5} />

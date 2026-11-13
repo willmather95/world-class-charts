@@ -77,7 +77,7 @@ SparkTable does, with `aria-sort`.
 
 ## Sound
 
-Press S on a chart that supports it (`TrendAreaChart`, `SmallMultiples`). `sound.ts` plays the
+Press S on a chart that supports it (`TrendAreaChart`, `SmallMultiples`, `LineChart`, `ScatterPlot`). `sound.ts` plays the
 series as notes from 220 to 880 Hz, at most 60 notes, in about 2 seconds. Esc or leaving the
 chart stops it. This follows Highcharts sonification and Apple Audio Graphs.
 

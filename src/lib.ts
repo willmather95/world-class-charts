@@ -77,6 +77,7 @@ export function useReducedMotion() {
 /**
  * Tween an array of numbers. First run grows from 0 (entry, 700ms). Later runs move from the
  * current values to the new ones (update, 450ms). Reduced motion: jump straight to the target.
+ * from "target": no entry growth, and a change in length snaps instead of tweening misaligned values.
  */
 export function useTween(target: number[], opts: { from?: "zero" | "target" } = {}) {
   const reduced = useReducedMotion();
@@ -85,7 +86,8 @@ export function useTween(target: number[], opts: { from?: "zero" | "target" } = 
   const current = useRef(vals);
   const first = useRef(true);
   useEffect(() => {
-    if (reduced) {
+    // from "target" charts read the array by position, so a new length has nothing to tween from.
+    if (reduced || (opts.from === "target" && target.length !== current.current.length)) {
       current.current = target;
       setVals(target);
       first.current = false;

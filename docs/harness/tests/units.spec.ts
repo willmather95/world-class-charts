@@ -1,8 +1,9 @@
 // Pure helper tests: no browser. Edge cases from the benchmark teardown (sources.md).
 import { test, expect } from "@playwright/test";
 import { dodge, lttb, niceTicks, pickIndices } from "../src/templates/lib";
-import { fmt, fmtCurrency, fmtDelta, fmtMonth, fmtNumber, fmtPercent, fmtWeekday, speak, configureFormat } from "../src/templates/format";
+import { axisFormatter, fmt, fmtCurrency, fmtDelta, fmtMonth, fmtNumber, fmtPercent, fmtWeekday, speak, configureFormat } from "../src/templates/format";
 import { toCsv, sortValue, sortRows } from "../src/templates/interaction";
+import { markerRadius } from "../src/templates/ScatterPlot";
 
 test("lttb keeps the ends and the spikes", () => {
   const ys = Array.from({ length: 1000 }, (_, i) => (i === 500 ? 99 : i === 700 ? -99 : Math.sin(i / 20)));
@@ -118,4 +119,28 @@ test("rate changes in points follow the locale decimal mark", () => {
   }
   expect(fmtDelta(2.1, "points")).toBe("+2.1 pts");
   expect(fmtDelta(-3, "points")).toBe("\u22123 pts");
+});
+
+test("axis labels on a zoomed scale stay exact and distinct", () => {
+  const show = (t: number[], k: "number" | "currency" | "percent") => { const f = axisFormatter(t, k); return t.map((v) => f(v)); };
+  expect(show([0.0301, 0.0302, 0.0303, 0.0304], "percent")).toEqual(["3.01%", "3.02%", "3.03%", "3.04%"]);
+  expect(show([0.1, 0.125, 0.15, 0.175, 0.2], "percent")).toEqual(["10%", "12.5%", "15%", "17.5%", "20%"]);
+  expect(show([0.002, 0.004], "percent")).toEqual(["0.2%", "0.4%"]);
+  expect(show([1.001, 1.002, 1.003], "number")).toEqual(["1.001", "1.002", "1.003"]);
+  expect(show([1000010, 1000020, 1000030], "number")).toEqual(["1,000,010", "1,000,020", "1,000,030"]);
+  expect(show([0, 2500, 5000, 7500, 10000], "number")).toEqual(["0", "2.5K", "5K", "7.5K", "10K"]);
+  for (const hi of [0.0304, 0.2, 7.5, 12.004, 1000030]) {
+    const t = niceTicks(hi * 0.99, hi, 4);
+    expect(new Set(show(t, "number")).size, `number near ${hi}`).toBe(t.length);
+    expect(new Set(show(t, "percent")).size, `percent near ${hi}`).toBe(t.length);
+  }
+});
+
+test("scatter marker area is proportional to size, above a stated minimum", () => {
+  const area = (s: number) => markerRadius(s, 400) ** 2;
+  expect(area(400) / area(100)).toBeCloseTo(4, 6);
+  expect(area(100) / area(25)).toBeCloseTo(4, 6);
+  expect(markerRadius(1, 400)).toBe(2.5);
+  expect(markerRadius(null, 400)).toBe(2.5);
+  expect(markerRadius(-5, 400)).toBe(2.5);
 });

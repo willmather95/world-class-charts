@@ -21,5 +21,7 @@ export * from "./SmallMultiples";
 export * from "./BulletChart";
 export * from "./Waterfall";
 export * from "./SlopeChart";
+export * from "./LineChart";
+export * from "./ScatterPlot";
 export * from "./sound";
 export * from "./prefs";

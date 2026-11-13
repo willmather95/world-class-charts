@@ -37,6 +37,8 @@ All of this lives in `src/interaction.tsx` (`usePlotNav`, `nearestIndex`, `LiveR
 - Left and Right move one point. Home and End jump to the first and last. Esc clears.
 - Grids (calendar heatmap) use Left and Right for a week and Up and Down for a day.
 - Rows (RangeBars) and flows (SankeyFlow) treat Up/Down and Left/Right the same: next or previous item.
+- `LineChart`: Left and Right move a period, Up and Down move between lines by value at that period.
+- `ScatterPlot`: arrows walk the points in x order, N and P step through the labeled points.
 - On focus with nothing active, select the latest point, which is usually the one people want.
 - Each move updates an `aria-live="polite"` region with a full sentence, then the position
   ("March 2026: 2026 $6,120, 2025 $4,980. 3 of 12."). Pass `nav.pos` to `LiveRegion` as `at`.

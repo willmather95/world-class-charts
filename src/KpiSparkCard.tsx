@@ -5,7 +5,7 @@
 import { useId } from "react";
 import { ChartCard, DeltaPill, type StateProps } from "./ChartCard";
 import { fmt, type NumKind, type Polarity } from "./format";
-import { c, isNum, linePath, monotonePath, useTween, useWidth, type Pt } from "./lib";
+import { c, clamp, isNum, linePath, monotonePath, useTween, useWidth, type Pt } from "./lib";
 
 export function KpiSparkCard({
   title, value, kind = "number", delta, polarity = "up-good", note = "vs last period", series: seriesIn = [], color = c.accent,
@@ -32,7 +32,8 @@ export function KpiSparkCard({
   const h = 56;
   const min = Math.min(...series), max = Math.max(...series);
   const span = max - min || 1;
-  const pts: Pt[] = s.map((v, i) => [series.length === 1 ? w / 2 : (i / (series.length - 1)) * (w - 10) + 5, h - 6 - ((v - min) / span) * (h - 14)]);
+  // The entry tween starts at 0, which can sit far outside min..max. Clamp so the line stays in the card.
+  const pts: Pt[] = s.map((v, i) => [series.length === 1 ? w / 2 : (i / (series.length - 1)) * (w - 10) + 5, h - 6 - ((clamp(v, min, max) - min) / span) * (h - 14)]);
   const d = series.length >= 4 ? monotonePath(pts) : linePath(pts);
   const end = pts[pts.length - 1];
   const iMin = series.indexOf(min), iMax = series.indexOf(max);

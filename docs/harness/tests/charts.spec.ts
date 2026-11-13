@@ -198,7 +198,8 @@ test.describe("reduced motion", () => {
 
   test("with motion allowed, the skeleton shimmers and bars grow in", async ({ page }) => {
     await page.emulateMedia({ reducedMotion: "no-preference" });
-    await page.clock.install();
+    await page.clock.install({ time: 0 }); // paused, so a slow load cannot finish the tween first
+    await page.clock.pauseAt(1000);
     await page.goto(url());
     await expect(card(page, "Loading flow").locator(".wc-skeleton").first()).toHaveCSS("animation-name", "wc-shimmer");
     const path = plot(card(page, "Money in vs out")).locator("svg path").first();
@@ -284,7 +285,7 @@ test.describe("quality bars", () => {
     expect(csv.trim().split("\n")).toHaveLength(10_001); // header and every reading
   });
 
-  test("the gallery renders fast enough to use (under 2s for 76 cards)", async ({ page }) => {
+  test("the gallery renders fast enough to use (under 2s for the whole gallery)", async ({ page }) => {
     const t = Date.now();
     await page.goto(url());
     await expect(card(page, "Server load, 10,000 readings")).toBeVisible();
@@ -694,5 +695,525 @@ test.describe("bad data", () => {
   test("no template ships a default 'More options' button", async ({ page }) => {
     await page.goto(url());
     await expect(page.getByRole("button", { name: "More options" })).toHaveCount(0);
+  });
+});
+
+const inside = async (c: Locator, t: Locator) => {
+  const b = (await t.boundingBox())!, cb = (await c.boundingBox())!;
+  expect(b.x).toBeGreaterThanOrEqual(cb.x - 1);
+  expect(b.x + b.width).toBeLessThanOrEqual(cb.x + cb.width + 1);
+  expect(b.y).toBeGreaterThanOrEqual(cb.y - 1);
+  expect(b.y + b.height).toBeLessThanOrEqual(cb.y + cb.height + 1);
+};
+/** Pairs of the given text boxes that overlap. */
+const overlaps = (root: Locator, sel: string) => root.locator(sel).evaluateAll((els) => {
+  const rs = els.map((e) => ({ t: e.textContent, r: e.getBoundingClientRect() }));
+  const out: string[] = [];
+  rs.forEach((a, i) => rs.slice(i + 1).forEach((b) => { if (a.r.left < b.r.right && b.r.left < a.r.right && a.r.top < b.r.bottom && b.r.top < a.r.bottom) out.push(`${a.t} / ${b.t}`); }));
+  return out;
+});
+const axe = async (page: Page, sel: string) => {
+  const r = await new AxeBuilder({ page }).include(sel).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+  return r.violations.filter((v) => v.impact === "serious" || v.impact === "critical").map((v) => v.id);
+};
+
+test.describe("trend: compare is another series", () => {
+  test("no delta pill in hero or tooltip, the hero prints the other series, the tooltip keeps both rows", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Solar vs coal");
+    await expect(c).toContainText(/Coal\s*10,450/);
+    const pill = ".bg-wc-positive-soft, .bg-wc-negative-soft";
+    await expect(c.locator(pill)).toHaveCount(0);
+    await plot(c).focus();
+    await expect(tip(c)).toContainText(/Solar and wind\s*6,900/);
+    await expect(tip(c)).toContainText(/Coal\s*10,450/);
+    await expect(tip(c).locator(pill)).toHaveCount(0);
+    // A prior period keeps its pill.
+    await expect(card(page, "Monthly revenue").getByText("vs 2025").first()).toBeAttached();
+  });
+
+  test("a note pins to the compare line", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Solar vs coal");
+    await c.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+    const dot = (await c.locator('svg circle[r="3.5"]').boundingBox())!;
+    const line = (await c.locator('svg path[stroke="var(--wc-compare)"]').boundingBox())!;
+    const mid = dot.y + dot.height / 2;
+    expect(mid).toBeGreaterThanOrEqual(line.y - 1);
+    expect(mid).toBeLessThanOrEqual(line.y + line.height + 1);
+  });
+
+  for (const w of [390, 1440]) {
+    test(`a note at the line end never covers the end labels at ${w}`, async ({ browser }) => {
+      const ctx = await browser.newContext({ viewport: { width: w, height: 900 } });
+      const page = await ctx.newPage();
+      await page.goto(url());
+      const c = card(page, "Note at line end");
+      await c.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(900);
+      const svg = c.locator("svg").first();
+      await expect(svg.locator("text", { hasText: "Latest coal reading" })).toBeVisible();
+      await expect(svg.locator("text", { hasText: /^Coal$/ })).toHaveCount(1);
+      await expect(svg.locator("text", { hasText: "Solar and wind" })).toHaveCount(1);
+      expect(await overlaps(svg, "text")).toEqual([]);
+      await ctx.close();
+    });
+  }
+});
+
+test("spark: the entry tween never leaves the card", async ({ page }) => {
+  await page.emulateMedia({ reducedMotion: "no-preference" });
+  await page.clock.install({ time: 0 }); // paused, so a slow load cannot finish the tween first
+  await page.clock.pauseAt(1000);
+  await page.goto(url());
+  const c = card(page, "Signups");
+  const spark = c.locator("svg:has(linearGradient)");
+  const line = spark.locator('path[fill="none"]');
+  for (const ms of [20, 30, 50, 100]) {
+    await page.clock.runFor(ms);
+    await inside(c, line);
+    const svgBox = (await spark.boundingBox())!, b = (await line.boundingBox())!;
+    expect(b.y + b.height).toBeLessThanOrEqual(svgBox.y + svgBox.height + 1);
+  }
+});
+
+test.describe("waterfall: reading a fall as good news", () => {
+  const fills = (c: Locator, tok: string) => c.locator(`svg rect[fill="var(--wc-${tok})"]`);
+
+  test("polarity down-good colors falls green and prints a check, not just color", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Cost bridge");
+    await expect(fills(c, "positive")).toHaveCount(2);
+    await expect(fills(c, "negative")).toHaveCount(2);
+    await expect(c.locator('svg [data-wc-read="good"]')).toHaveCount(2);
+    await expect(c.locator('svg [data-wc-read="bad"]')).toHaveCount(2);
+    await plot(c).focus();
+    await page.keyboard.press("Home");
+    await expect(live(c)).toContainText("2025");
+    await page.keyboard.press("ArrowRight");
+    await expect(live(c)).toContainText("good news");
+    await expect(tip(c)).toContainText("Good news");
+    await expect(c.locator("table thead")).toContainText("Reading");
+    await expect(c.locator("table tbody tr", { hasText: "Energy" })).toContainText("Good");
+  });
+
+  test("good on a step overrides the sign, both ways", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Mixed bridge");
+    await expect(fills(c, "positive")).toHaveCount(1); // Cost cuts, a fall
+    await expect(fills(c, "negative")).toHaveCount(2); // Sales fell, Fees rose
+    await expect(c.locator("table tbody tr", { hasText: "Cost cuts" })).toContainText("Good");
+    await expect(c.locator("table tbody tr", { hasText: "Fees" })).toContainText("Bad");
+  });
+
+  test("the plain up-good chart stays as it was", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Profit bridge");
+    await expect(c.locator("svg [data-wc-read]")).toHaveCount(0);
+    await expect(c.locator("table thead")).not.toContainText("Reading");
+  });
+});
+
+test.describe("LineChart", () => {
+  const LINES = '[aria-roledescription="line chart"]';
+
+  test("labeled group, hidden svg, polite live region, captioned table, summary names the top line", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Signups by plan");
+    const p = plot(c);
+    await expect(p).toHaveAttribute("aria-label", /^Signups by plan\. 4 lines, 12 months .* Highest at the end: Team, 1,340\. Biggest rise: Team/);
+    await expect(p).toHaveAttribute("tabindex", "0");
+    await expect(p.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
+    await expect(live(c)).toHaveAttribute("aria-atomic", "true");
+    await expect(c.locator("table caption")).toContainText("Signups by plan");
+  });
+
+  test("Left/Right move a period, Up/Down move between lines in value order and say so", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Signups by plan");
+    await plot(c).focus();
+    await expect(live(c)).toHaveText(/^December 2026: Team 1,340, Starter 810, Business 520, Free trial 500\. 12 of 12\.$/);
+    await press(page, c, "ArrowLeft");
+    await expect(live(c)).toContainText("11 of 12");
+    await page.keyboard.press("End");
+    await expect(live(c)).toContainText("12 of 12");
+    await page.keyboard.press("ArrowDown"); // picks the highlighted line first
+    await expect(live(c)).toHaveText(/^Team, December 2026: 1,340\. 12 of 12, line 1 of 4\.$/);
+    await page.keyboard.press("ArrowDown");
+    await expect(live(c)).toHaveText(/^Starter, December 2026: 810\. 12 of 12, line 2 of 4\.$/);
+    await page.keyboard.press("ArrowDown");
+    await expect(live(c)).toContainText("Business");
+    await page.keyboard.press("ArrowUp");
+    await expect(live(c)).toContainText("Starter");
+    await page.keyboard.press("h"); // highest point of the picked line
+    await expect(live(c)).toContainText("Highest");
+    await expect(live(c)).toContainText("Starter, April 2026: 900");
+    await page.keyboard.press("Home");
+    await expect(live(c)).toContainText("Starter, January 2026: 820");
+    await page.keyboard.press("Escape");
+    await expect(live(c)).toHaveText("");
+    await expect(tip(c)).toHaveCount(0);
+  });
+
+  test("the crosshair tooltip lists every line, high to low, n/a last, and stays inside the card", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Signups by plan");
+    await plot(c).scrollIntoViewIfNeeded();
+    const box = (await plot(c).boundingBox())!;
+    for (const fx of [0.03, 0.2, 0.5, 0.97]) {
+      await page.mouse.move(box.x + box.width * fx, box.y + box.height * 0.5);
+      await expect(tip(c)).toBeVisible();
+      await page.waitForTimeout(250); // the tip slides
+      await inside(c, tip(c));
+    }
+    await plot(c).focus();
+    await page.keyboard.press("Home");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight");
+    await page.keyboard.press("ArrowRight"); // April: Business has no reading
+    const rows = tip(c).locator("[data-wc-tip-row]");
+    await expect(rows).toHaveCount(4);
+    const vals = await rows.evaluateAll((els) => els.map((e) => e.querySelector("b")!.textContent!));
+    expect(vals.at(-1)).toBe("n/a");
+    const nums = vals.slice(0, -1).map((v) => Number(v.replace(/,/g, "")));
+    expect(nums).toEqual([...nums].sort((a, b) => b - a));
+  });
+
+  test("direct labels instead of a legend, nudged apart with six close lines", async ({ browser }) => {
+    for (const width of [390, 1440]) {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ctx.newPage();
+      await page.goto(url());
+      const c = card(page, "Prices by region");
+      await c.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(900);
+      await expect(c.locator("[data-wc-end] text")).toHaveCount(6);
+      await expect(c.locator("ul")).toHaveCount(0);
+      expect(await overlaps(c, "[data-wc-end] text"), `at ${width}`).toEqual([]);
+      await inside(c, c.locator("[data-wc-end] text").first());
+      await ctx.close();
+    }
+  });
+
+  test("a legend appears only when the names will not fit", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Line with long names");
+    await expect(c.locator("ul li")).toHaveCount(2);
+    await expect(c.locator("[data-wc-end]")).toHaveCount(0);
+  });
+
+  test("highlight: one line in color, the rest solid gray, no opacity anywhere", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Signups by plan");
+    const lines = c.locator("svg path[data-wc-dash]");
+    await expect(c.locator('svg path[stroke="var(--wc-accent)"]')).toHaveCount(1);
+    await expect(c.locator('svg path[stroke="var(--wc-compare)"]').first()).toBeAttached();
+    const faded = await lines.evaluateAll((els) => els.filter((e) => { const s = getComputedStyle(e); return s.opacity !== "1" || s.strokeOpacity !== "1"; }).length);
+    expect(faded).toBe(0);
+  });
+
+  test("Patterns gives each line its own dash and leaves the fill alone", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Prices by region");
+    const dashes = () => c.locator("svg path[data-wc-dash]").evaluateAll((els) => els.map((e) => getComputedStyle(e).strokeDasharray));
+    expect(new Set(await dashes()).size).toBe(1); // all solid
+    await page.getByRole("group", { name: "Chart display" }).getByRole("button", { name: "Patterns" }).click();
+    expect(new Set(await dashes()).size).toBe(6);
+    expect(await c.locator("svg path[data-wc-dash]").first().evaluate((e) => getComputedStyle(e).fill)).toBe("none");
+  });
+
+  test("nulls break the line or join it, and a note says which", async ({ page }) => {
+    await page.goto(url());
+    const brk = card(page, "Signups by plan");
+    await expect(brk.getByText("2 of 48 readings are missing. Lines break at the gaps, and View data shows them.")).toBeVisible();
+    await expect(brk.locator("svg path[data-wc-dash]")).toHaveCount(5); // Business is two pieces
+    await expect(brk.locator("table tbody tr", { hasText: "April" })).toContainText("n/a");
+    const join = card(page, "Line that joins gaps");
+    await expect(join.getByText(/Lines join across the gaps/)).toBeVisible();
+    await expect(join.locator("svg path[data-wc-dash]")).toHaveCount(2);
+  });
+
+  test("the y axis follows the data and says when it skips zero; zero stays when the data reaches it", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Prices by region");
+    await expect(c.getByText("The axis starts at 2.5%, not zero.")).toBeVisible();
+    await expect(c.locator("svg text", { hasText: /^0%?$/ })).toHaveCount(0);
+    await expect(card(page, "Signups by plan").getByText(/not zero/)).toHaveCount(0);
+  });
+
+  test("View data opens the table with every series", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Prices by region");
+    await c.getByRole("button", { name: "View data" }).click();
+    await expect(c.locator("table")).toBeVisible();
+    await expect(c.locator("table thead th")).toHaveCount(7);
+    await expect(c.locator("table tbody tr")).toHaveCount(12);
+  });
+
+  test("every state renders", async ({ page }) => {
+    await page.goto(url());
+    await expect(card(page, "Line loading").getByRole("status", { name: "Loading chart" })).toBeVisible();
+    await expect(card(page, "Line error").getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(card(page, "Line empty")).toContainText("No readings in this range yet.");
+    const one = card(page, "Line single");
+    await expect(one).toContainText("One period so far");
+    await expect(one.locator('svg circle[r="5"]')).toHaveCount(2);
+    const few = card(page, "Line sparse");
+    await expect(few).toContainText("Only 3 periods so far");
+    await expect(few.locator('svg circle[r="3.5"]')).toHaveCount(6);
+  });
+
+  test("reduced motion draws everything on the first frame", async ({ browser }) => {
+    const ctx = await browser.newContext({ reducedMotion: "reduce" });
+    const page = await ctx.newPage();
+    await page.goto(url());
+    const c = card(page, "Signups by plan");
+    await expect(c.locator("svg clipPath rect")).toHaveAttribute("width", /.+/);
+    const full = Number(await c.locator("svg clipPath rect").getAttribute("width"));
+    await page.waitForTimeout(900);
+    expect(Number(await c.locator("svg clipPath rect").getAttribute("width"))).toBe(full);
+    expect(full).toBeGreaterThan(300);
+    await ctx.close();
+  });
+
+  for (const mode of ["light", "dark"]) {
+    test(`axe finds nothing serious (${mode})`, async ({ page }) => {
+      await page.goto(url(mode));
+      await expect(card(page, "Signups by plan")).toBeVisible();
+      expect(await axe(page, `.wc-card:has(${LINES})`)).toEqual([]);
+    });
+  }
+
+  test("reflows at 320px with labels inside the card", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 800 } });
+    const page = await ctx.newPage();
+    await page.goto(url());
+    const c = card(page, "Signups by plan");
+    await c.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    const ends = c.locator("[data-wc-end] text");
+    for (let i = 0; i < (await ends.count()); i++) await inside(c, ends.nth(i));
+    await ctx.close();
+  });
+});
+
+test.describe("ScatterPlot", () => {
+  const DOTS = '[aria-roledescription="scatter plot"]';
+
+  test("labeled group, hidden svg, polite live region, summary, table with all columns", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Ad spend vs revenue");
+    const p = plot(c);
+    await expect(p).toHaveAttribute("aria-label", /^Ad spend vs revenue\. 48 points\. Ad spend from .* The trend line rises\. 3 groups\.$/);
+    await expect(p.locator("svg").first()).toHaveAttribute("aria-hidden", "true");
+    await expect(live(c)).toHaveAttribute("aria-atomic", "true");
+    await c.getByRole("button", { name: "View data" }).click();
+    await expect(c.locator("table thead th")).toHaveText([/Item/, /Ad spend/, /Revenue/, /Deals/, /Group/]);
+    await expect(c.locator("table tbody tr")).toHaveCount(48);
+  });
+
+  test("arrows walk the points in x order; H, L and N jump and say why", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Ad spend vs revenue");
+    await plot(c).focus();
+    await expect(live(c)).toHaveText(/48 of 48\.$/);
+    const xOf = (t: string) => Number(/Ad spend \$([\d.,]+)/.exec(t)![1].replace(/,/g, ""));
+    let prev = xOf(await press(page, c, "Home"));
+    await expect(live(c)).toHaveText(/1 of 48\.$/);
+    for (let i = 0; i < 6; i++) { const x = xOf(await press(page, c, "ArrowRight")); expect(x).toBeGreaterThanOrEqual(prev); prev = x; }
+    await page.keyboard.press("h");
+    await expect(live(c)).toHaveText(/Highest\. \d+ of 48\.$/);
+    await page.keyboard.press("l");
+    await expect(live(c)).toHaveText(/Lowest\. \d+ of 48\.$/);
+    await page.keyboard.press("Home"); // the first point, Acme, is itself labeled
+    await page.keyboard.press("n");
+    await expect(live(c)).toHaveText(/^Umbrella: .*Note 2 of 6\. \d+ of 48\.$/);
+    await page.keyboard.press("Escape");
+    await expect(live(c)).toHaveText("");
+    await expect(tip(c)).toHaveCount(0);
+  });
+
+  test("hover picks the nearest point, the tooltip stays inside the card, far away shows nothing", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Ad spend vs revenue");
+    await plot(c).scrollIntoViewIfNeeded();
+    const box = (await plot(c).boundingBox())!;
+    for (const [fx, fy] of [[0.14, 0.6], [0.5, 0.45], [0.93, 0.3]]) {
+      await page.mouse.move(box.x + box.width * fx, box.y + box.height * fy);
+      await expect(tip(c)).toBeVisible();
+      await page.waitForTimeout(250);
+      await inside(c, tip(c));
+    }
+    await page.mouse.move(box.x + box.width * 0.1, box.y + box.height * 0.1);
+    await expect(tip(c)).toHaveCount(0);
+  });
+
+  test("each group has its own shape, and highlighted points keep theirs", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "500 items");
+    const shapes = await c.locator("svg path[data-wc-shape]").evaluateAll((els) => els.map((e) => ({ k: e.getAttribute("data-wc-shape"), arc: /a/.test(e.getAttribute("d")!) })));
+    expect(new Set(shapes.map((s) => s.k)).size).toBe(4);
+    expect(shapes.filter((s) => s.arc)).toHaveLength(1); // one circle group, the rest are polygons
+    await expect(c.getByRole("list", { name: "Group key" }).getByRole("listitem")).toHaveCount(4);
+    // 500 points cost a few paths, not 500 nodes.
+    expect(await c.locator("svg path").count()).toBeLessThan(10);
+  });
+
+  test("highlight labels are placed and never touch, at phone and desktop widths", async ({ browser }) => {
+    for (const width of [390, 1440]) {
+      const ctx = await browser.newContext({ viewport: { width, height: 900 } });
+      const page = await ctx.newPage();
+      await page.goto(url());
+      const c = card(page, "Ad spend vs revenue");
+      await c.scrollIntoViewIfNeeded();
+      await page.waitForTimeout(900);
+      expect(await c.locator("[data-wc-point-label]").count(), `labels at ${width}`).toBeGreaterThanOrEqual(5);
+      expect(await overlaps(c, "[data-wc-point-label]"), `at ${width}`).toEqual([]);
+      await inside(c, c.locator("[data-wc-point-label]").first());
+      await ctx.close();
+    }
+  });
+
+  test("axes are not forced to zero, quadrant lines and the trend line draw", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Scatter sparse");
+    await expect(c.locator("svg text", { hasText: /^0$/ })).toHaveCount(0);
+    await expect(c.getByText("Too few points for a trend line.")).toBeVisible();
+    await expect(card(page, "Ad spend vs revenue").locator("svg [data-wc-trend]")).toHaveCount(1);
+    await expect(card(page, "500 items").locator('svg g[stroke-dasharray="5 4"] line')).toHaveCount(2);
+  });
+
+  test("rows with no x or y are not plotted, a note counts them, the table keeps them", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Bad data: scatter");
+    await expect(c.getByText("2 of 4 rows have no x or y and are not plotted. View data shows them.")).toBeVisible();
+    await c.getByRole("button", { name: "View data" }).click();
+    await expect(c.locator("table tbody tr")).toHaveCount(4);
+    await expect(c.locator("table tbody td", { hasText: /^n\/a$/ })).toHaveCount(2);
+  });
+
+  test("every state renders", async ({ page }) => {
+    await page.goto(url());
+    await expect(card(page, "Scatter loading").getByRole("status", { name: "Loading chart" })).toBeVisible();
+    await expect(card(page, "Scatter error").getByRole("button", { name: "Try again" })).toBeVisible();
+    await expect(card(page, "Scatter empty")).toContainText("No accounts in this range yet.");
+    await expect(card(page, "Scatter single")).toContainText("One point so far");
+  });
+
+  for (const mode of ["light", "dark"]) {
+    test(`axe finds nothing serious (${mode})`, async ({ page }) => {
+      await page.goto(url(mode));
+      await expect(card(page, "Ad spend vs revenue")).toBeVisible();
+      expect(await axe(page, `.wc-card:has(${DOTS})`)).toEqual([]);
+    });
+  }
+
+  test("reflows at 320px", async ({ browser }) => {
+    const ctx = await browser.newContext({ viewport: { width: 320, height: 800 } });
+    const page = await ctx.newPage();
+    await page.goto(url());
+    const c = card(page, "Ad spend vs revenue");
+    await c.scrollIntoViewIfNeeded();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(320);
+    await inside(c, plot(c));
+    await ctx.close();
+  });
+});
+
+test.describe("review round", () => {
+  const ticks = (c: Locator) => c.locator("svg text.tabular-nums").allTextContents();
+
+  test("zoomed percent axes read true in line and trend charts", async ({ page }) => {
+    await page.goto(url());
+    const t = await ticks(card(page, "Line narrow percent"));
+    expect(new Set(t).size).toBe(t.length);
+    expect(t).toContain("3.02%");
+    const trend = await ticks(card(page, "Zoomed percent axis"));
+    expect(new Set(trend).size).toBe(trend.length);
+    for (const v of trend) expect(v).toMatch(/^\d+(\.\d)?%$/);
+  });
+
+  test("trend: missing compare readings keep the series, table says n/a, the line joins, a note says so", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Bad data: compare");
+    await c.scrollIntoViewIfNeeded();
+    await expect(c.locator('svg path[stroke="var(--wc-compare)"]')).toHaveCount(1);
+    await expect(c).toContainText("Coal, 2023"); // the hero's newest coal reading, dated
+    await expect(c.locator("svg text", { hasText: /^Coal$/ })).toHaveCount(1);
+    await expect(c.locator("table thead")).toContainText("Coal");
+    await expect(c.locator("table tbody td", { hasText: /^n\/a$/ })).toHaveCount(2);
+    await expect(c.getByText("2 of 6 Coal readings are missing. The line joins across them.")).toBeVisible();
+  });
+
+  test("trend: a compare note on a missing reading is left out, never moved to the other line", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Bad data: compare");
+    await c.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+    await expect(c.locator("svg text", { hasText: "Missing coal note" })).toHaveCount(0);
+    await expect(c.getByText("1 note left out: no Coal reading at that point.")).toBeVisible();
+    await expect(c.locator("svg text", { hasText: /^Coal note$/ })).toHaveCount(1);
+    const dot = (await c.locator('svg circle[r="3.5"]').boundingBox())!;
+    const line = (await c.locator('svg path[stroke="var(--wc-compare)"]').boundingBox())!;
+    const mid = dot.y + dot.height / 2;
+    expect(mid).toBeGreaterThanOrEqual(line.y - 1);
+    expect(mid).toBeLessThanOrEqual(line.y + line.height + 1);
+  });
+
+  test("trend: with no actuals the compare stat does not claim one", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Bad data: all forecast series");
+    await expect(c.getByText("Coal, forecast")).toBeVisible();
+    await expect(c).not.toContainText("latest actual");
+  });
+
+  test("scatter: marks follow the axes when quadrants rescale them", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Scatter rescale");
+    await c.scrollIntoViewIfNeeded();
+    await page.waitForTimeout(900);
+    const mark = c.locator("svg path[data-wc-shape]");
+    const before = (await mark.boundingBox())!;
+    await page.getByRole("button", { name: "Move the line" }).click();
+    await expect.poll(async () => (await mark.boundingBox())!.width).toBeLessThan(before.width / 2);
+  });
+
+  test("scatter: size note states the floor; a stale highlight changes nothing", async ({ page }) => {
+    await page.goto(url());
+    await expect(card(page, "Scatter sizes").getByText(/Marker area shows size\. Markers have a minimum size/)).toBeVisible();
+    const c = card(page, "Scatter stale highlight");
+    await expect(c.locator('svg path[stroke="var(--wc-compare)"]')).toHaveCount(0);
+    await expect(c.locator("svg [data-wc-lit]")).toHaveCount(0);
+  });
+
+  test("scatter: no usable rows is the empty state; groups are named and capped at eight", async ({ page }) => {
+    await page.goto(url());
+    await expect(card(page, "Bad data: no usable rows")).toContainText("2 rows have no usable x and y.");
+    await expect(card(page, "Scatter partial group").getByRole("list", { name: "Group key" })).toContainText("Ungrouped");
+    const key = card(page, "Scatter ten groups").getByRole("list", { name: "Group key" }).getByRole("listitem");
+    await expect(key).toHaveCount(8);
+    await expect(key.last()).toHaveText("Other (3)");
+  });
+
+  test("line: a stopped series is named at its own last point and is not called highest at the end", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Line stopped early");
+    await expect(plot(c)).toHaveAttribute("aria-label", /Highest at the end: Alpha, 160\. .*Stopped early: Beta\./);
+    await expect(c.locator("[data-wc-stopped] text")).toHaveText("Beta, to Apr");
+    await expect(c.locator("[data-wc-end] text")).toHaveCount(1);
+  });
+
+  test("line: all-negative data says where the axis stops", async ({ page }) => {
+    await page.goto(url());
+    await expect(card(page, "Line all negative").getByText(/The axis stops at .*, not zero\./)).toBeVisible();
+  });
+
+  test("line: a key with a highlight tells gray lines apart by dash", async ({ page }) => {
+    await page.goto(url());
+    const c = card(page, "Line key with highlight");
+    const dash = await c.locator("ul svg line").evaluateAll((els) => els.map((e) => e.getAttribute("stroke-dasharray")));
+    expect(new Set(dash).size).toBe(3);
+    expect(await c.locator("svg path[data-wc-dash]").evaluateAll((els) => new Set(els.map((e) => e.getAttribute("stroke-dasharray"))).size)).toBe(3);
   });
 });

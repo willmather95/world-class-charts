@@ -1,0 +1,49 @@
+#!/usr/bin/env bash
+# Pre-push guard. Enable once per clone: git config core.hooksPath .githooks
+# 1. Public remote: block if any pushed commit carries private files or strings.
+# 2. Every push: warn (never block) if the skill copy has drifted.
+set -uo pipefail
+remote="$1"
+url="$2"
+zero=0000000000000000000000000000000000000000
+# Literals are split so this file does not match its own pattern.
+pattern="chief""-workspace|mather""mediasolutions|/Us""ers/"
+blocked=0
+
+if [[ "$url" == *willmather95* ]]; then
+  while read -r local_ref local_sha remote_ref remote_sha; do
+    [ "$local_sha" = "$zero" ] && continue   # branch delete
+    if [ "$remote_sha" != "$zero" ] && git cat-file -e "$remote_sha^{commit}" 2>/dev/null; then
+      commits="$(git rev-list "$remote_sha..$local_sha")"
+    else
+      commits="$(git rev-list "$local_sha" --not --remotes="$remote")"
+    fi
+    for c in $commits; do
+      short="$(git rev-parse --short "$c")"
+      files="$(git ls-tree -r --name-only "$c" | grep -E '(^|/)(AGENTS\.local\.md|\.env[^/]*)$' || true)"
+      if [ -n "$files" ]; then
+        echo "pre-push BLOCKED: commit $short contains private files:" >&2
+        echo "$files" | sed 's/^/    /' >&2
+        blocked=1
+      fi
+      hits="$(git grep -I -n -E "$pattern" "$c" -- . 2>/dev/null | sed "s/^$c://" || true)"
+      if [ -n "$hits" ]; then
+        echo "pre-push BLOCKED: commit $short contains private strings:" >&2
+        echo "$hits" | sed 's/^/    /' >&2
+        blocked=1
+      fi
+    done
+  done
+  if [ "$blocked" -eq 1 ]; then
+    echo "pre-push: refusing to push to public remote '$remote'. Rewrite those commits, or move the lines to AGENTS.local.md." >&2
+    exit 1
+  fi
+else
+  cat > /dev/null
+fi
+
+if ! drift_out="$(./scripts/skill-drift.sh 2>&1)"; then
+  echo "pre-push WARNING (not blocking):" >&2
+  echo "$drift_out" | sed 's/^/    /' >&2
+fi
+exit 0

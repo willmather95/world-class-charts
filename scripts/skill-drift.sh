@@ -4,7 +4,7 @@
 set -euo pipefail
 cd "$(git rev-parse --show-toplevel)"
 
-SKILL_DIR="${WCC_SKILL_DIR:-$(git config --get wcc.skillDir || true)}"
+SKILL_DIR="${WCC_SKILL_DIR:-$(git config --path --get wcc.skillDir || true)}"
 if [ -z "$SKILL_DIR" ] || [ ! -d "$SKILL_DIR" ]; then
   echo "skill-drift: skill folder not set or missing. Set git config wcc.skillDir <path> or WCC_SKILL_DIR." >&2
   exit 2
@@ -31,7 +31,17 @@ map() {
 drift=0
 while IFS=$'\t' read -r status path rest; do
   [ -z "${status:-}" ] && continue
-  case "$status" in R*|C*) path="$rest" ;; esac
+  case "$status" in
+    R*) # rename: report the old path as a removal, then the new path
+      old="$(map "$path")"
+      if [ -n "$old" ]; then
+        [ "$drift" -eq 0 ] && echo "skill-drift: repo changed since skill sync at $SHA:"
+        printf '  %-45s -> %-40s (%s)\n' "$path" "$old" "renamed in repo, remove from skill"
+        drift=1
+      fi
+      path="$rest" ;;
+    C*) path="$rest" ;;
+  esac
   dest="$(map "$path")"
   [ -z "$dest" ] && continue
   if [ "${status:0:1}" = "D" ]; then

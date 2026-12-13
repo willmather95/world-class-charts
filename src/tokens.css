@@ -273,3 +273,19 @@
   [data-wc-tip], .wc-noprint, .wc-keyhint { display: none !important; }
   .wc-card { break-inside: avoid; box-shadow: none; print-color-adjust: exact; -webkit-print-color-adjust: exact; }
 }
+
+@keyframes wc-grow-bar {
+  from { transform: scaleY(0); }
+}
+@keyframes wc-fade-series {
+  from { opacity: 0; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .wc-category-bar {
+    transform-origin: bottom;
+    animation: wc-grow-bar var(--wc-dur-entry) var(--wc-ease);
+  }
+  .wc-scatter-series {
+    animation: wc-fade-series var(--wc-dur-entry) var(--wc-ease);
+  }
+}

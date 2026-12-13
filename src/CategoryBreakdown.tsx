@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { ChartCard, SparseNote, type StateProps } from "./ChartCard";
 import { fmt, fmtPercent, type NumKind } from "./format";
-import { cat, catPat, soft, sum, useEntrance, useWidth } from "./lib";
+import { cat, catPat, soft, sum, useWidth } from "./lib";
 
 export type Category = { label: string; value: number };
 
@@ -33,7 +33,6 @@ export function CategoryBreakdown({
   height?: number;
   source?: string;
 }) {
-  const p = useEntrance();
   const [wrap, width] = useWidth<HTMLDivElement>(480);
   const [hover, setHover] = useState<number | null>(null);
   const rows = groupOther(data, maxCategories);
@@ -64,7 +63,7 @@ export function CategoryBreakdown({
               )}
               <div className="flex w-full items-end gap-[3px] pl-[7px]">
                 {Array.from({ length: n }, (_, k) => (
-                  <span key={k} className="flex-1 rounded-full" style={{ background: k < n / 3 ? soft(d.color, 35) : k < (2 * n) / 3 ? soft(d.color, 65) : d.color, height: `${56 * p}%` }} />
+                  <span key={k} className="wc-category-bar flex-1 rounded-full" style={{ background: k < n / 3 ? soft(d.color, 35) : k < (2 * n) / 3 ? soft(d.color, 65) : d.color, height: "56%" }} />
                 ))}
               </div>
             </div>

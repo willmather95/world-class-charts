@@ -13,7 +13,7 @@ import { useId, useMemo } from "react";
 import { ChartCard, SparseNote, Tip, TipRow, type StateProps } from "./ChartCard";
 import { axisFormatter, fmt, type NumKind } from "./format";
 import { LiveRegion, usePlotNav } from "./interaction";
-import { c, cat, clamp, ghost, isNum, niceTicks, scaleLinear, sizeOf, useEntrance, useWidth } from "./lib";
+import { c, cat, clamp, ghost, isNum, niceTicks, scaleLinear, sizeOf, useWidth } from "./lib";
 
 export type ScatterPoint = { label: string; x: number | null; y: number | null; size?: number | null; group?: string };
 const MAX_POINTS = 500;
@@ -96,7 +96,6 @@ function Plot({ title, data, xLabel, yLabel, xKind, yKind, sizeLabel, hasSize, h
   const hintId = `${useId().replace(/:/g, "")}-hint`;
   const [wrap, width] = useWidth<HTMLDivElement>(560);
   const size = sizeOf(width);
-  const reveal = useEntrance();
   const ok = data.filter((d) => isNum(d.x) && isNum(d.y)) as (ScatterPoint & { x: number; y: number })[];
   const dropped = data.length - ok.length;
   const pts = useMemo(() => ok.slice(0, MAX_POINTS).sort((a, b) => a.x - b.x || a.y - b.y), [data]); // eslint-disable-line react-hooks/exhaustive-deps
@@ -171,9 +170,9 @@ function Plot({ title, data, xLabel, yLabel, xKind, yKind, sizeLabel, hasSize, h
   // Marks as one path per group: hover redraws only the active overlay.
   const paths = useMemo(() => {
     const quiet = keyNames.map(() => ""), bold = keyNames.map(() => "");
-    pts.forEach((p) => { const g = gi(p), d = shape(g, px(p.x), py(p.y), rOf(p) * reveal); if (lit.has(p.label)) bold[g] += d; else quiet[g] += d; });
+    pts.forEach((p) => { const g = gi(p), d = shape(g, px(p.x), py(p.y), rOf(p)); if (lit.has(p.label)) bold[g] += d; else quiet[g] += d; });
     return { quiet, bold };
-  }, [pts, width, height, reveal, lit, scale]); // eslint-disable-line react-hooks/exhaustive-deps
+  }, [pts, width, height, lit, scale]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const nearest = (mx: number, my: number) => {
     let best = -1, d = Infinity;
@@ -220,14 +219,14 @@ function Plot({ title, data, xLabel, yLabel, xKind, yKind, sizeLabel, hasSize, h
             </g>
           )}
 
-          {paths.quiet.map((d, g) => d && <path key={g} data-wc-shape={g} d={d} {...ghost(lit.size ? c.compare : tint(g), lit.size ? 30 : 45)} />)}
+          {paths.quiet.map((d, g) => d && <path className="wc-scatter-series" key={g} data-wc-shape={g} d={d} {...ghost(lit.size ? c.compare : tint(g), lit.size ? 30 : 45)} />)}
           {fit && trendEnd && (
             <g>
               <line data-wc-trend="" x1={px(xs[0])} x2={trendEnd.x} y1={py(fit.at(xs[0]))} y2={trendEnd.y} stroke={c.ink2} strokeWidth="1.5" strokeDasharray="6 4" />
               <text x={trendEnd.x} y={trendEnd.y - 8} textAnchor="end" fontSize="12" fontWeight={500} fill={c.ink2} stroke={c.surface} strokeWidth={3} paintOrder="stroke">Trend</text>
             </g>
           )}
-          {paths.bold.map((d, g) => d && <path key={g} data-wc-shape={g} data-wc-lit="" d={d} fill={tint(g)} stroke={c.surface} strokeWidth="1" />)}
+          {paths.bold.map((d, g) => d && <path className="wc-scatter-series" key={g} data-wc-shape={g} data-wc-lit="" d={d} fill={tint(g)} stroke={c.surface} strokeWidth="1" />)}
 
           {labels.filter((l) => l.far).map((l) => <line key={l.i} x1={px(pts[l.i].x)} y1={py(pts[l.i].y)} x2={l.anchor === "start" ? l.box.l - 2 : l.anchor === "end" ? l.box.r + 2 : l.x} y2={l.anchor === "middle" ? (l.box.b < py(pts[l.i].y) ? l.box.b : l.box.t) : l.y - 4} stroke={c.ink2} />)}
           {labels.map((l) => (

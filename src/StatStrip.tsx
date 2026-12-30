@@ -27,7 +27,7 @@ export function StatStrip({ title, items, source, bare = false, status = "ready"
 }) {
   const cols = Math.min(5, Math.max(1, items.length));
   const grid = (
-    <dl className={`grid grid-cols-2 gap-y-5 @2xl:grid-cols-[repeat(var(--cols),minmax(0,1fr))] @2xl:divide-x @2xl:divide-wc-hairline`} style={{ ["--cols" as string]: cols }}>
+    <dl className={`grid grid-cols-2 gap-y-6 @2xl:grid-cols-[repeat(var(--cols),minmax(0,1fr))] @2xl:divide-x @2xl:divide-wc-hairline`} style={{ ["--cols" as string]: cols }}>
       {items.map((it) => (
         <div key={it.label} className="min-w-0 px-4 first:pl-0 [&:nth-child(odd)]:pl-0 @2xl:[&:nth-child(odd)]:pl-4 @2xl:first:!pl-0">
           <dt className="truncate text-[13px] text-wc-muted">{it.label}</dt>

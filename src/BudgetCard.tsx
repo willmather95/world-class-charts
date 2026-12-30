@@ -64,7 +64,7 @@ export function BudgetCard({
       )}
 
       <div
-        className="grid gap-[4px] @md:gap-[5px]"
+        className="grid gap-1"
         style={{ gridTemplateColumns: `repeat(${perRow}, minmax(0, 1fr))` }}
         role="meter"
         aria-valuemin={0}
@@ -91,11 +91,11 @@ export function BudgetCard({
       </div>
 
       {footer && (
-        <div className="mt-5 grid divide-x divide-wc-hairline" style={{ gridTemplateColumns: `repeat(${footer.length}, minmax(0,1fr))` }}>
+        <div className="mt-6 grid divide-x divide-wc-hairline" style={{ gridTemplateColumns: `repeat(${footer.length}, minmax(0,1fr))` }}>
           {footer.map((f, i) => (
             <div key={f.label} className={i === 0 ? "pr-3" : "px-3"}>
               <div className="flex items-center gap-2 text-[13px] text-wc-muted"><span aria-hidden className="h-1.5 w-3 rounded-full" style={{ background: f.color ?? c.track }} />{f.label}</div>
-              <div className="mt-1 text-[18px] font-semibold tracking-[-0.02em] tabular-nums @md:text-[20px]">{f.value}</div>
+              <div className="mt-1 text-[20px] font-semibold tracking-[-0.02em] tabular-nums">{f.value}</div>
             </div>
           ))}
         </div>

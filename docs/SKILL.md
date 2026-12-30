@@ -6,9 +6,9 @@ description: >-
   every state, a semantic token layer for brand theming and dark mode, and a QA rubric. Use for
   any chart, KPI card or dashboard work, or when a chart looks flat, generic or default.
 metadata:
-  templates: 20 charts + shared card, tokens, format, interaction, sound (no chart library)
+  templates: 22 charts + DashboardPage, shared card, tokens, format, interaction, sound (no chart library)
   checks: tsc strict, contrast.mjs (WCAG + CVD), Playwright and axe tests, Recharts demo tests, Chartability audit
-  updated: 2026-11-01
+  updated: 2026-12-30
 ---
 
 # World-class charts
@@ -22,7 +22,10 @@ every state, and fits the brand. This skill is the recipe and the parts.
    `references/chart-choice.md`. If a number answers it, use a stat, not a chart.
 2. **Write the takeaway as the subtitle.** "Spending is up 12% since June." The title names the
    measure. The subtitle says what it means.
-3. **Start from a template** (list below). Copy `src/` into the app (for example
+3. **Start a new dashboard from `DashboardPage`.** Pass `dashboardHeadline` straight to `headline`.
+   Never type the result or set its tone by hand. Use `ClimbChart` for contributions and
+   `BaselineBars` for comparisons. See `docs/harness/src/Dashboard.tsx`.
+   **Start any other chart from a template** (list below). Copy `src/` into the app (for example
    `components/charts/`; in the repo, `src/` sits one level above this file), add `@import "./tokens.css";` after `@import "tailwindcss";`, and
    import from `index.ts`. Templates are plain SVG and HTML: React 19, TS strict, Tailwind v4.
 4. **Theme with tokens, never hex.** Map the brand onto the `--wc-*` roles with
@@ -37,12 +40,18 @@ every state, and fits the brand. This skill is the recipe and the parts.
    AA contrast, nothing by color alone (`references/interaction.md`, `references/accessibility.md`).
 9. **Check 390, 768 and 1440, light and dark** (`references/responsive.md`,
    `references/dark-mode.md`, `references/motion.md`).
-10. **Score it** with `references/qa-checklist.md`. Ship at 9 or more. At 7-8, fix the lowest line.
+10. **Dashboards: run the audit** in `references/dashboard-audit.md` (4/8 spacing scale, one
+   type scale, one icon set, Norman and Krug, delete hard). `perl scripts/offscale.pl FILE...`
+   from the repo root counts off-scale values. The four-part deliverable comes before the score.
+11. **Score it** with `references/qa-checklist.md`. Ship at 9 or more. At 7-8, fix the lowest line.
 
 ## Templates (`src/`)
 
 | Template | For |
 |---|---|
+| `DashboardPage` | A whole page: the result, what changed and what needs attention. Use `dashboardHeadline` for text and tone. Add `dashboardSupport` for a single contributor behind most of the change. Set `tv` for a wall screen |
+| `ClimbChart` | One named ledge per contribution. Keep any unexplained gap |
+| `BaselineBars` | Compare groups with different benchmarks on one scale. Set `kind` for currency, counts or rates |
 | `TrendAreaChart` | One measure over time: compare line (`compareIs="series"` when it is another series, not a past period), target, annotations (`on: "compare"` pins to the compare line), `events`, forecast with a labeled range (`bandLabel`) |
 | `PairedBars` | Two measures per period (in vs out), active period lit |
 | `StackedBars` | Parts of a total over time, `mode="stacked"` or `"percent"`, `picker` to hide parts |
@@ -83,6 +92,7 @@ is now `PairedBars`, and the `spent` prop on `BudgetCard` is now `used`.
 repo to run it. Run `npm i` in that folder, then:
 
 - `./build.sh` copies the templates, runs `tsc --noEmit` (strict) and builds the gallery.
+  Open `dist/dashboard.html` for the sample page. Try `?tv`, `#dark`, `#brand` or `#cases`.
 - `node contrast.mjs` checks every text and mark pair in light, dark, the brand example and More
   contrast, plus all 28 category pairs for color blindness. Keep 0 fails.
 - `./test.sh --repeat-each=3` builds, then runs the Playwright interaction tests (`tests/charts.spec.ts`):
@@ -108,7 +118,7 @@ the ghost rule and the state handling. `references/recharts.md` has the prop map
 
 `chart-choice.md`, `theming.md`, `formatting.md`, `labeling.md`, `interaction.md`,
 `accessibility.md`, `states.md`, `responsive.md`, `motion.md`, `dark-mode.md`, `recharts.md`,
-`qa-checklist.md`, `catalog.md` (screenshot pattern to template), `chartability-audit.md`
+`qa-checklist.md`, `dashboard-audit.md` (required on every dashboard), `catalog.md` (screenshot pattern to template), `chartability-audit.md`
 (50-item audit and known gaps), `voiceover-test-script.md` (10-minute screen reader run),
 `benchmark-teardown.md` (what we took from FT, NYT, Apple and
 others), `sources.md`.

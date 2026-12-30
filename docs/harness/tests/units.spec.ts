@@ -1,6 +1,6 @@
 // Pure helper tests: no browser. Edge cases from the benchmark teardown (sources.md).
 import { test, expect } from "@playwright/test";
-import { dodge, lttb, niceTicks, pickIndices } from "../src/templates/lib";
+import { dodge, lttb, niceTicks, pickIndices, stripLayout } from "../src/templates/lib";
 import { axisFormatter, fmt, fmtCurrency, fmtDelta, fmtMonth, fmtNumber, fmtPercent, fmtWeekday, speak, configureFormat } from "../src/templates/format";
 import { toCsv, sortValue, sortRows } from "../src/templates/interaction";
 import { markerRadius } from "../src/templates/ScatterPlot";
@@ -143,4 +143,17 @@ test("scatter marker area is proportional to size, above a stated minimum", () =
   expect(markerRadius(1, 400)).toBe(2.5);
   expect(markerRadius(null, 400)).toBe(2.5);
   expect(markerRadius(-5, 400)).toBe(2.5);
+});
+
+test("stripLayout keeps every bar at least 3px and fills the strip, even when one category dwarfs the rest", () => {
+  const cases = [[94, 2, 2, 1, 0.5, 0.5], [90, 2, 2, 2, 1, 1, 1, 1], [1, 1, 1], [100], [99.9, 0.1]];
+  for (const raw of cases) for (const width of [288, 358, 700, 1390]) {
+    const total = raw.reduce((a, b) => a + b, 0), avail = width - 8 * (raw.length - 1);
+    const { widths, counts } = stripLayout(raw.map((v) => v / total), avail);
+    expect(widths.reduce((a, b) => a + b, 0)).toBeCloseTo(avail, 6);
+    widths.forEach((w, i) => {
+      expect(w).toBeGreaterThanOrEqual(12 - 1e-9);
+      expect((w - 8 - 4 * (counts[i] - 1)) / counts[i]).toBeGreaterThanOrEqual(3 - 1e-9);
+    });
+  }
 });

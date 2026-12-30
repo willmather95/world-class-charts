@@ -1217,3 +1217,24 @@ test.describe("review round", () => {
     expect(await c.locator("svg path[data-wc-dash]").evaluateAll((els) => new Set(els.map((e) => e.getAttribute("stroke-dasharray"))).size)).toBe(3);
   });
 });
+
+test.describe("CategoryBreakdown strip", () => {
+  for (const width of [320, 390, 768, 1440]) {
+    test(`every bar stays at least 2px wide at ${width}`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 1000 });
+      await page.goto(url());
+      const strips = page.locator(".wc-category-bar");
+      await expect(strips.first()).toBeAttached();
+      await expect.poll(async () => Math.min(...await strips.evaluateAll((els) => els.map((e) => e.getBoundingClientRect().width)))).toBeGreaterThanOrEqual(2);
+    });
+  }
+});
+
+test("bullet tooltip on the last row stays inside its card", async ({ page }) => {
+  await page.goto(url());
+  const c = card(page, "Quarterly targets");
+  await c.locator("[data-wc-plot]").focus();
+  await page.keyboard.press("End");
+  const tip = await c.locator("[data-wc-tip]").boundingBox(), box = await c.boundingBox();
+  expect(tip!.y + tip!.height).toBeLessThanOrEqual(box!.y + box!.height);
+});

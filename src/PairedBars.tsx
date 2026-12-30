@@ -94,7 +94,7 @@ export function PairedBars({
             <div className="mb-1 text-[12px] text-wc-tip-muted">{d.label}</div>
             <TipRow pat={1} color={colA} label={aLabel} value={fmt(d.a, kind, { compact: false })} />
             <TipRow pat={3} color={colB} label={bLabel} value={fmt(d.b, kind, { compact: false })} />
-            <div className="mt-1.5 flex items-center justify-between gap-3 border-t border-white/10 pt-1.5 text-[12px]">
+            <div className="mt-2 flex items-center justify-between gap-3 border-t border-white/10 pt-2 text-[12px]">
               <span className="text-wc-tip-muted">Net</span>
               <b className="font-medium">{fmt(net(d), kind, { compact: false })}</b>
             </div>

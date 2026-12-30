@@ -66,9 +66,9 @@ export function BulletChart({
   return (
     <ChartCard title={title} subtitle={subtitle} source={source} table={table} empty={n === 0} skeleton="rows" bodyHeight={Math.max(160, height + 24)} {...state}>
       <ul aria-label="Key" className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 text-[12px] text-wc-muted">
-        <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-1.5 w-4 rounded-full bg-wc-accent" />Actual</li>
-        <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block h-3.5 w-0.5 bg-wc-ink" />{targetLabel}</li>
-        <li className="flex items-center gap-1.5">
+        <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-1.5 w-4 rounded-full bg-wc-accent" />Actual</li>
+        <li className="flex items-center gap-2"><span aria-hidden className="inline-block h-3.5 w-0.5 bg-wc-ink" />{targetLabel}</li>
+        <li className="flex items-center gap-2">
           <span aria-hidden className="inline-flex gap-px">{(polarity === "down-good" ? [...shades].reverse() : shades).map((s, i) => <span key={i} className="inline-block h-3 w-3" style={{ background: soft(c.ink, s) }} />)}</span>
           {bandNames.join(", ")}
         </li>
@@ -109,7 +109,7 @@ export function BulletChart({
           })}
         </svg>
         {h != null && data[h] && (
-          <Tip x={xs[h](Math.max(0, data[h].value ?? 0))} y={h * rowH + rowH - 4} bound={width}>
+          <Tip x={xs[h](Math.max(0, data[h].value ?? 0))} y={h * rowH + rowH - 4} bound={width} floor={height + 8} above={h * rowH + 4}>
             <div className="mb-1 text-[12px] text-wc-tip-muted">{data[h].label}</div>
             <TipRow color={c.accent} label="Actual" value={data[h].value == null ? "No data" : fmt(data[h].value as number, kind, { compact: false })} />
             {data[h].target != null && <TipRow color={c.ink} label={targetLabel} value={fmt(data[h].target as number, kind, { compact: false })} />}

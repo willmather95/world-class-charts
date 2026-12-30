@@ -90,10 +90,10 @@ export function StackedBars({
   return (
     <ChartCard title={title} subtitle={subtitle} source={source} table={table} empty={n === 0 || (sum(allTotals) === 0 && bad === 0)} skeleton="bars" bodyHeight={height + (direct ? 0 : 28)} {...state}>
       {picker ? (
-        <div role="group" aria-label="Show parts" className="wc-noprint mb-3 flex flex-wrap gap-1.5">
+        <div role="group" aria-label="Show parts" className="wc-noprint mb-3 flex flex-wrap gap-2">
           {series.map((s, k) => (
             <button key={s.key} type="button" aria-pressed={on(k)} onClick={() => toggle(k)}
-              className={`inline-flex min-h-6 items-center gap-1.5 rounded-full px-2.5 py-0.5 text-[12px] font-medium ring-1 transition-colors duration-[var(--wc-dur-press)] focus-visible:outline-2 focus-visible:outline-wc-focus ${on(k) ? "bg-wc-surface-2 text-wc-ink ring-wc-hairline" : "text-wc-muted ring-wc-hairline line-through decoration-1"}`}>
+              className={`inline-flex min-h-6 items-center gap-2 rounded-full px-2 py-1 text-[12px] font-medium ring-1 transition-colors duration-[var(--wc-dur-press)] focus-visible:outline-2 focus-visible:outline-wc-focus ${on(k) ? "bg-wc-surface-2 text-wc-ink ring-wc-hairline" : "text-wc-muted ring-wc-hairline line-through decoration-1"}`}>
               <Swatch color={on(k) ? colors[k] : "var(--wc-track)"} pat={on(k) ? pat(k) : undefined} />
               {s.label}
             </button>
@@ -143,7 +143,7 @@ export function StackedBars({
             {[...series].map((s, k) => ({ s, k })).filter(({ k }) => on(k)).reverse().map(({ s, k }) => (
               <TipRow key={s.key} pat={pat(k)} color={colors[k]} label={s.label} value={`${fmt(data[h].values[k], kind, { compact: false })}${mode === "percent" && drawn(data[h].values[k]) > 0 ? ` \u00b7 ${fmtPercent(drawn(data[h].values[k]) / totals[h])}` : ""}`} />
             ))}
-            <div className="mt-1.5 flex justify-between gap-3 border-t border-white/10 pt-1.5 text-[12px]"><span className="text-wc-tip-muted">{totalLabel}</span><b className="font-medium">{fmt(totals[h], kind, { compact: false })}</b></div>
+            <div className="mt-2 flex justify-between gap-3 border-t border-white/10 pt-2 text-[12px]"><span className="text-wc-tip-muted">{totalLabel}</span><b className="font-medium">{fmt(totals[h], kind, { compact: false })}</b></div>
           </Tip>
         )}
         <LiveRegion at={nav.pos} text={h != null && data[h] ? `${data[h].label}: ${vis.map((k) => `${series[k].label} ${fmt(data[h].values[k], kind)}`).join(", ")}. ${totalLabel} ${fmt(totals[h], kind)}` : ""} />

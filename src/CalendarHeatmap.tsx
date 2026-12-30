@@ -104,14 +104,14 @@ export function CalendarHeatmap({
           <LiveRegion at={nav.pos} text={h != null && hv !== undefined ? say(h) : ""} />
         </div>
       </div>
-      <ul aria-label="Color key" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-1.5 text-[12px] tabular-nums text-wc-muted">
+      <ul aria-label="Color key" className="mt-3 flex flex-wrap items-center gap-x-3 gap-y-2 text-[12px] tabular-nums text-wc-muted">
         {[{ s: 0, label: "0" }, ...keySteps].map((k) => (
           <li key={k.s} className="flex items-center gap-1">
             <span aria-hidden className={`inline-block size-[11px] rounded-[3px] ${hv != null && step(hv) === k.s ? "outline-[1.5px] outline-offset-1 outline-wc-ink [outline-style:solid]" : ""}`} style={{ background: seq(k.s) }} />
             <span><span className="sr-only">{unit || "value"} </span>{k.label}</span>
           </li>
         ))}
-        <li className="flex items-center gap-1.5"><span aria-hidden className="inline-block size-[11px] rounded-[3px] border border-dashed border-wc-axis" />No data</li>
+        <li className="flex items-center gap-2"><span aria-hidden className="inline-block size-[11px] rounded-[3px] border border-dashed border-wc-axis" />No data</li>
       </ul>
       {skipWeeks > 0 && <SparseNote>Showing the last {weeks} weeks. Open the data table for the full range.</SparseNote>}
       {present.length > 0 && max === 0 && <SparseNote>Every day in this range is zero.</SparseNote>}

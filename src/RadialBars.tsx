@@ -67,7 +67,7 @@ export function RadialBars({
               );
             })}
             <text x={cx} y={cy - 6} textAnchor="middle" fontSize="13" fill={c.muted}>{shown ? shown.label : centerLabel}</text>
-            <text x={cx} y={cy + 18} textAnchor="middle" fontSize={size < 240 ? 17 : 20} fontWeight="600" fill={c.ink} className="tabular-nums">{fmt(shown ? shown.value : total, kind)}</text>
+            <text x={cx} y={cy + 18} textAnchor="middle" fontSize={size < 240 ? 16 : 20} fontWeight="600" fill={c.ink} className="tabular-nums">{fmt(shown ? shown.value : total, kind)}</text>
             {shown && <text x={cx} y={cy + 36} textAnchor="middle" fontSize="12" fill={c.muted}>{fmtPercent(shown.value / (total || 1))} of total</text>}
           </svg>
           <LiveRegion at={nav.pos} text={shown ? `${shown.label}: ${fmt(shown.value, kind)}, ${fmtPercent(shown.value / (total || 1))} of total` : ""} />

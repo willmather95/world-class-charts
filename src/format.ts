@@ -39,6 +39,8 @@ export interface FmtOpts {
   /** Max fraction digits. Default 0 for >= 100, 1 below. */
   decimals?: number;
   currency?: string;
+  /** Keep trailing cents in an exact currency label. */
+  showCents?: boolean;
 }
 
 function defaultDecimals(n: number) {
@@ -69,7 +71,7 @@ export function fmtCurrency(n: Num, o: FmtOpts = {}): string {
     currency: o.currency ?? defaultCurrency,
     notation: compact ? "compact" : "standard",
     maximumFractionDigits: d,
-    minimumFractionDigits: 0,
+    minimumFractionDigits: o.showCents ? d : 0,
   }).format(Math.abs(n));
   return (compact ? (n < 0 ? MINUS : "") : sign(n, d)) + s;
 }
@@ -94,11 +96,16 @@ export function fmt(n: Num, kind: NumKind = "number", o: FmtOpts = {}): string {
   return kind === "currency" ? fmtCurrency(n, o) : kind === "percent" ? fmtPercent(n, o.decimals) : fmtNumber(n, o);
 }
 
+const points = (n: number, decimals: number) => {
+  const text = nf({ maximumFractionDigits: decimals, minimumFractionDigits: 0 }).format(n);
+  return text + (text === "1" ? " pt" : " pts");
+};
+
 /** Signed delta. kind "percent" takes a ratio (0.12 -> "+12%"). "points" for rate changes (+2.1 pts). */
 export function fmtDelta(n: Num, kind: NumKind | "points" = "percent", o: FmtOpts = {}): string {
   if (n == null || !Number.isFinite(n)) return "n/a";
   const body =
-    kind === "points" ? `${nf({ maximumFractionDigits: o.decimals ?? 1, minimumFractionDigits: 0 }).format(Math.abs(n))} pts` : fmt(Math.abs(n), kind, o);
+    kind === "points" ? points(Math.abs(n), o.decimals ?? 1) : fmt(Math.abs(n), kind, o);
   if (body.replace(/[^1-9]/g, "") === "") return body; // rounds to zero: no sign
   return (n > 0 ? "+" : MINUS) + body;
 }

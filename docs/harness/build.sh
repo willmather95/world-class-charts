@@ -12,3 +12,6 @@ cat > dist/index.html <<'H'
 <!doctype html><html lang="en"><head><meta charset="utf-8"><title>world-class-charts gallery</title><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="app.css"></head><body><div id="root"></div><script src="app.js"></script></body></html>
 H
 echo "built dist/index.html"
+npx esbuild src/Dashboard.tsx --bundle --minify --outfile=dist/dashboard.js --jsx=automatic --define:process.env.NODE_ENV='"production"' --log-level=warning
+sed -e 's/world-class-charts gallery/Lakeside Climb/' -e 's/app.js/dashboard.js/' dist/index.html > dist/dashboard.html
+echo "built dist/dashboard.html"

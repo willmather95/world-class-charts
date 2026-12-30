@@ -1,6 +1,12 @@
 # world-class-charts
 
-20 React chart and KPI components with every state, dark mode and brand theming built in. 13 plotted charts add arrow-key navigation; the other 7 carry their values as text and have no key model. They draw plain SVG and HTML, so there is no chart library to install.
+22 React charts and KPI cards, plus a full dashboard page for desktop, phone and TV. Loading, empty and error states, dark mode and brand colors are built in. Every chart is plain SVG and HTML, so there is no chart library to install.
+
+![A dashboard on a TV. The headline says November bookings brought in $186,400, 3.6% over goal. A stepped line shows what each channel added or took away.](docs/images/dashboard-tv.png)
+
+The same page on [desktop](docs/images/dashboard.png) and on a [phone](docs/images/dashboard-phone.png). The company and its numbers are made up.
+
+15 of the charts work with the arrow keys. The other 7 show their values as text.
 
 Built for React 19 and Tailwind CSS v4. MIT licensed.
 
@@ -89,10 +95,58 @@ Write the takeaway in `subtitle`. The title names the measure. The subtitle says
 
 Date labels use the runtime's time zone. When you server-render, the server and browser can disagree and React will report a hydration error. Pin the zone on the server, or render date charts on the client only.
 
+## Build a whole dashboard
+
+`DashboardPage` puts the result first, then what changed, then what needs attention. `dashboardHeadline` writes the headline from your numbers and picks its color, so the words cannot disagree with the data.
+
+```tsx
+import { BaselineBars, ClimbChart, DashboardPage, dashboardHeadline } from "world-class-charts";
+
+const channels = [
+  { label: "Google Ads", base: 54600, actual: 71800 },
+  { label: "Email", base: 13300, actual: 17900 },
+  { label: "Meta Ads", base: 34900, actual: 33100 },
+];
+
+export function Report() {
+  return (
+    <DashboardPage
+      brand="Lakeside Climb"
+      period="November compared with October"
+      headline={dashboardHeadline({ lead: "November bookings brought in", actual: 122800, goal: 118000 })}
+      attention={["Meta Ads revenue fell $1,800."]}
+      hero={
+        <ClimbChart
+          title="What each channel added or took away"
+          start={{ label: "October", value: 102800 }}
+          end={{ label: "November", value: 122800 }}
+          goal={118000}
+          contributors={channels.map((c) => ({ label: c.label, value: c.actual - c.base }))}
+        />
+      }
+      detail={
+        <BaselineBars
+          title="Revenue change"
+          actualLabel="November"
+          groups={[{ label: "Channels", comparedWith: "October", rows: channels }]}
+        />
+      }
+    />
+  );
+}
+```
+
+Add `tv` for a wall screen. The page then fits one screen and drops the buttons, the detail and the footer. It does not reload its own data, so your app has to do that. The full sample is in `docs/harness/src/Dashboard.tsx`.
+
+To check any dashboard you build, follow `docs/references/dashboard-audit.md`. `perl scripts/offscale.pl FILE...` counts spacing and type sizes that are off the scale.
+
 ## Components
 
 | Component | Use it for |
 |---|---|
+| `DashboardPage` | A whole page: the result, what changed and what needs attention |
+| `ClimbChart` | What each part added or took away between two totals |
+| `BaselineBars` | Groups measured against different baselines, on one scale |
 | `TrendAreaChart` | One measure over time, with compare line, target and forecast |
 | `PairedBars` | Two measures per period, such as in vs out |
 | `StackedBars` | Parts of a total over time |
@@ -137,7 +191,7 @@ The templates stay in the clone, in `src/` one level above `SKILL.md`. The check
 ## Docs
 
 - `docs/SKILL.md`: the full recipe, from picking a chart to shipping it
-- `docs/references/`: guides for chart choice, formatting, labeling, interaction, accessibility, states, responsive layout, motion, dark mode, Recharts and QA
+- `docs/references/`: guides for chart choice, formatting, labeling, interaction, accessibility, states, responsive layout, motion, dark mode, Recharts, dashboard audits and QA
 - `docs/harness/`: the checker, with a strict typecheck, a contrast test, Playwright and axe tests, and a Recharts demo
 
 The checker lives in the repo, not in the installed package (the package ships `src`, `SKILL.md` and the references). Clone the repo to run it. It uses your installed Chrome, or set `CHROME_PATH`:

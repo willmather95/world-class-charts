@@ -7,6 +7,9 @@ sentence. Then pick the chart. If two charts fit, pick the one with fewer marks.
 
 | The reader asks | Best chart (template) | Fine too | Avoid |
 |---|---|---|---|
+| How did we do and what needs attention? | `DashboardPage` with `dashboardHeadline` | A short summary for one measure | Writing the result or setting its color by hand |
+| Which items explain the change? | Named ledges (`ClimbChart`) | `Waterfall` | A time axis for contributions |
+| Which locations beat goal and which channels grew? | Two labeled benchmarks in `BaselineBars` | A table | Changing the scale between groups |
 | What is the number right now? | Stat with a change pill (`StatStrip`, `KpiSparkCard`) | Big number + sentence | A chart with one bar |
 | How did one measure move over time? | Line or area (`TrendAreaChart`) | Columns for under 12 discrete periods | Pie, radial, 3D |
 | Is it better or worse than last period? | Line with a gray compare line (`TrendAreaChart` `compare`; `compareIs="series"` when it is not a past period) | `DeltaBars` compare mode | Two separate charts side by side |

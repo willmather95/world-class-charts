@@ -39,13 +39,13 @@ export function GoalProgress({
     <ChartCard title={title} subtitle={subtitle} source={source} empty={!(goal > 0) || !isNum(value)} emptyText={goal > 0 ? "No reading yet." : "Set a goal to track progress."} skeleton="progress" bodyHeight={128} {...state}>
       <div className="flex flex-wrap items-end justify-between gap-3">
         <Stat label={`${fmt(value, kind)} of ${fmt(goal, kind)}${deadline ? ` ${deadline}` : ""}`} value={fmtPercent(ratio)} />
-        <p className="flex items-center gap-1.5 pb-0.5 text-[13px] font-medium">
+        <p className="flex items-center gap-2 pb-1 text-[13px] font-medium">
           <StatusIcon status={status} />
           {statusText}
         </p>
       </div>
       <div
-        className="relative mt-5"
+        className="relative mt-6"
         role="progressbar"
         aria-label={title}
         aria-valuemin={0}
@@ -60,7 +60,7 @@ export function GoalProgress({
           <div key={m.label} aria-hidden className="absolute top-0 h-3 w-[2px] bg-wc-surface" style={{ left: `${clamp(m.at / goal, 0, 1) * 100}%` }} />
         ))}
         {expected != null && ratio < 1 && (
-          <div aria-hidden className="absolute -top-1.5 flex -translate-x-1/2 flex-col items-center" style={{ left: `${clamp(pace!, 0, 1) * 100}%` }}>
+          <div aria-hidden className="absolute top-1/2 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center" style={{ left: `${clamp(pace!, 0, 1) * 100}%` }}>
             <div className="h-6 w-[2px] rounded-full bg-wc-ink" />
           </div>
         )}

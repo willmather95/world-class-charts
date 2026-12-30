@@ -39,7 +39,7 @@ export function DeltaBars({
       {mode === "compare" && (
         <div className="mb-3"><LegendKey items={[{ label: currentLabel, color: c.accent }, { label: previousLabel, color: c.ink }]} /></div>
       )}
-      <ul className="space-y-2.5">
+      <ul className="space-y-2">
         {rows.map((r, i) => {
           const cur = anim[i * 3] ?? 0, prev = anim[i * 3 + 1] ?? 0, ch = anim[i * 3 + 2] ?? 0;
           const t = r.change == null ? "neutral" : tone(r.change, polarity);
@@ -50,15 +50,15 @@ export function DeltaBars({
               <span className="truncate text-[13px] text-wc-ink-2" aria-hidden>{r.label}</span>
               {mode === "compare" ? (
                 <div className="relative h-5" aria-hidden>
-                  <div className="absolute inset-y-[3px] left-0 right-0 rounded-[4px] bg-wc-track/60" />
-                  <div className="absolute inset-y-[3px] left-0 rounded-[4px] bg-wc-accent" style={{ width: `${(cur / max) * 100}%` }} />
+                  <div className="absolute inset-y-1 left-0 right-0 rounded-[4px] bg-wc-track/60" />
+                  <div className="absolute inset-y-1 left-0 rounded-[4px] bg-wc-accent" style={{ width: `${(cur / max) * 100}%` }} />
                   <div className="absolute inset-y-0 w-[3px] -translate-x-1/2 rounded-full bg-wc-ink ring-2 ring-wc-surface" style={{ left: `${(prev / max) * 100}%` }} />
                 </div>
               ) : (
                 <div className="relative h-5" aria-hidden>
                   <div className="absolute inset-y-0 left-1/2 w-px bg-wc-axis" />
                   <div
-                    className="absolute inset-y-[3px] rounded-[4px]"
+                    className="absolute inset-y-1 rounded-[4px]"
                     style={{ background: fill, left: ch >= 0 ? "50%" : `${50 - (Math.abs(ch) / maxAbs) * 50}%`, width: `${(Math.abs(ch) / maxAbs) * 50}%` }}
                   />
                 </div>

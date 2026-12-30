@@ -49,7 +49,9 @@ export function usePlotNav(
   sound?: () => number[],
   opts: NavOptions = {},
 ) {
-  const [active, setActiveRaw] = useState<number | null>(null);
+  const [picked, setActiveRaw] = useState<number | null>(null);
+  // Rows can go away under a selection.
+  const active = picked != null && picked < count ? picked : null;
   // Why the last key landed where it did ("Highest", "Note 2 of 3"), read after the value.
   const [why, setWhy] = useState("");
   const setActive: typeof setActiveRaw = useCallback((v) => { setWhy(""); setActiveRaw(v); }, []);
@@ -154,6 +156,10 @@ export interface DataTableSpec {
   caption: string;
   columns: string[];
   rows: (string | number)[][];
+  /** Optional raw numbers for columns with mixed display strings such as "New" and "<0.1%". */
+  sortValues?: Record<number, (number | null)[]>;
+  /** Keep cells intact and show a cue on small screens. */
+  scroll?: "wide" | "compact";
 }
 
 /** "Get the data" (Datawrapper, Highcharts export-data): the table as a CSV file, exact values. */
@@ -191,9 +197,9 @@ const decSort = (v: string | null): Sort => { const m = v?.match(/^(\d+)([ad])$/
 
 /** Sorts rows by one column. Column 0 (the label) flips the original order; value columns sort by
  *  number when every cell parses, else by text. Exported for tests and for SparkTable. */
-export function sortRows<T>(rows: T[], cell: (r: T) => string | number, col: number, dir: "asc" | "desc"): T[] {
+export function sortRows<T>(rows: T[], cell: (r: T, index: number) => string | number, col: number, dir: "asc" | "desc"): T[] {
   if (col === 0) return dir === "desc" ? [...rows].reverse() : rows;
-  const keyed = rows.map((r, i) => ({ r, i, v: cell(r), n: sortValue(cell(r)) }));
+  const keyed = rows.map((r, i) => { const v = cell(r, i); return { r, i, v, n: sortValue(v) }; });
   const blank = (v: string | number) => v === "" || v === "\u2014" || v === "n/a" || v === "No data";
   const numeric = keyed.every((k) => k.n != null || blank(k.v));
   const sign = dir === "asc" ? 1 : -1;
@@ -225,15 +231,22 @@ export function DataTable({ spec, visible }: { spec: DataTableSpec; visible: boo
     setSort(sort.dir === "desc" ? { col, dir: "asc" } : null);
   };
   const sorted = useMemo(
-    () => (sort && sort.col < spec.columns.length ? sortRows(spec.rows, (r) => r[sort.col] ?? "", sort.col, sort.dir) : spec.rows),
-    [spec.rows, spec.columns.length, sort],
+    () => (sort && sort.col < spec.columns.length ? sortRows(spec.rows, (r, i) => {
+      const raw = spec.sortValues?.[sort.col];
+      return (raw ? raw[i] : r[sort.col]) ?? "";
+    }, sort.col, sort.dir) : spec.rows),
+    [spec.rows, spec.columns.length, spec.sortValues, sort],
   );
   const rows = sorted.length > TABLE_ROW_CAP ? sorted.slice(0, TABLE_ROW_CAP) : sorted;
   const cut = spec.rows.length - rows.length;
+  const scroll = spec.scroll;
+  const width = scroll === "wide" ? " min-w-[760px] whitespace-nowrap" : scroll ? " min-w-[360px] whitespace-nowrap" : "";
   const ariaSort = (i: number) => (sort?.col !== i ? undefined : i === 0 ? "other" : sort.dir === "asc" ? "ascending" : "descending");
   return (
-    <div className={visible ? "mt-4 max-h-64 overflow-auto rounded-xl ring-1 ring-wc-hairline" : "sr-only"}>
-      <table className="w-full text-left text-[13px] tabular-nums">
+    <>
+    {visible && scroll && <p className={`mt-4 text-[13px] leading-5 text-wc-muted ${scroll === "wide" ? "@min-[760px]:hidden" : "@min-[360px]:hidden"}`}>Scroll sideways for all columns.</p>}
+    <div tabIndex={visible && scroll ? 0 : undefined} className={visible ? "mt-4 max-h-64 overflow-auto rounded-xl ring-1 ring-wc-hairline" : "sr-only"}>
+      <table className={`w-full text-left text-[13px] tabular-nums${width}`}>
         <caption className="sr-only">{spec.caption}</caption>
         <thead className="sticky top-0 bg-wc-surface-2 text-wc-muted">
           <tr>{spec.columns.map((c, i) => (
@@ -253,8 +266,8 @@ export function DataTable({ spec, visible }: { spec: DataTableSpec; visible: boo
           {rows.map((r, ri) => (
             <tr key={ri} className="border-t border-wc-hairline">
               {r.map((v, i) => i === 0
-                ? <th key={i} scope="row" className="px-3 py-1.5 font-normal text-wc-ink-2">{v}</th>
-                : <td key={i} className="px-3 py-1.5 text-right text-wc-ink">{v}</td>)}
+                ? <th key={i} scope="row" className="px-3 py-2 font-normal text-wc-ink-2">{v}</th>
+                : <td key={i} className="px-3 py-2 text-right text-wc-ink">{v}</td>)}
             </tr>
           ))}
           {cut > 0 && (
@@ -268,5 +281,6 @@ export function DataTable({ spec, visible }: { spec: DataTableSpec; visible: boo
       </table>
       {visible && <div aria-live="polite" className="sr-only">{said}</div>}
     </div>
+    </>
   );
 }

@@ -10,8 +10,8 @@ templates measure themselves with `useWidth` and pick a size with `sizeOf`:
 | | 390 phone | 768 tablet | 1440 desktop |
 |---|---|---|---|
 | Grid | 1 column | 2 columns | 3 columns (Stripe: up to 3 per row; 2/3 + 1/3 for a hero) |
-| Card padding | 20px | 24px | 24px |
-| Hero number | 28px | 34px | 34px |
+| Card padding | 16px | 24px | 24px |
+| Hero number | 28px | 36px | 36px |
 | Chart height | 180-220px | 220-240px | 240-320px (Stripe: 180 overview, 320 featured) |
 | X ticks | about 1 per 64px, always first and last | 1 per 76px | 1 per 76px |
 | Y gridlines | 3 | 4 | 4-5 |

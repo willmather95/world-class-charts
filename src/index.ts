@@ -25,3 +25,7 @@ export * from "./LineChart";
 export * from "./ScatterPlot";
 export * from "./sound";
 export * from "./prefs";
+export * from "./ClimbChart";
+export * from "./BaselineBars";
+export * from "./DashboardPage";
+export { climbSteps, baselineTicks, compareRow, dashboardHeadline, dashboardSupport, type DashboardHeadline, type HeadlinePart, type Reading, type Contributor, type ClimbStep, type BaselineRow, type BaselineGroup } from "./dashboard";

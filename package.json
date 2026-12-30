@@ -1,6 +1,6 @@
 {
   "name": "world-class-charts",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Typed React chart, KPI and dashboard components with semantic tokens, dark mode and accessibility built in.",
   "license": "MIT",
   "author": "Will Mather",
@@ -14,7 +14,7 @@
     "./themes/*": "./src/themes/*",
     "./package.json": "./package.json"
   },
-  "files": ["src", "docs/SKILL.md", "docs/references"],
+  "files": ["src", "docs/SKILL.md", "docs/references", "scripts/offscale.pl"],
   "peerDependencies": {
     "@types/react": "^19.0.0",
     "react": "^19.0.0",

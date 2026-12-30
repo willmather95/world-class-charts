@@ -192,7 +192,7 @@ function Plot({ title, data, xLabel, yLabel, xKind, yKind, sizeLabel, hasSize, h
     <>
       {named && (
         <ul aria-label="Group key" className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-wc-muted">
-          {keyNames.map((g, k) => <li key={g} className="flex items-center gap-1.5"><Mark k={k} color={tint(k)} />{g}</li>)}
+          {keyNames.map((g, k) => <li key={g} className="flex items-center gap-2"><Mark k={k} color={tint(k)} />{g}</li>)}
         </ul>
       )}
       <div ref={wrap} {...nav.bind} role="group" aria-roledescription="scatter plot" aria-label={summary} aria-describedby={hintId} style={{ ...nav.bind.style, height }}>

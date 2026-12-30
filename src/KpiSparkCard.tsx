@@ -41,7 +41,7 @@ export function KpiSparkCard({
   return (
     <ChartCard title={title} source={source} empty={value == null} skeleton="stat" bodyHeight={128} {...state}>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <span className="text-[30px] font-semibold leading-none tracking-[-0.03em] tabular-nums @md:text-[34px]">{value != null ? fmt(value, kind) : ""}</span>
+        <span className="text-[28px] font-semibold leading-none tracking-[-0.03em] tabular-nums @md:text-[36px]">{value != null ? fmt(value, kind) : ""}</span>
         {delta !== undefined && <DeltaPill delta={delta} polarity={polarity} label={note} />}
       </div>
       <div className="mt-2 text-[13px] text-wc-muted">{delta === null ? "No earlier period to compare" : note}</div>

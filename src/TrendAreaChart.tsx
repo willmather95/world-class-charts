@@ -314,7 +314,7 @@ export function TrendAreaChart({
             {bandAt(h) && <div className="text-[12px] text-wc-tip-muted">{bandLabel}: {fmt(data[h].low as number, kind)} to {fmt(data[h].high as number, kind)}</div>}
             {hasCmp && <TipRow color={c.compare} label={compareLabel} value={fmt(data[h].compare as number, kind, { compact: false })} />}
             {!vsSeries && isNum(data[h].compare) && (
-              <div className="mt-1.5 border-t border-white/10 pt-1.5 text-[12px]">
+              <div className="mt-2 border-t border-white/10 pt-2 text-[12px]">
                 <DeltaPill delta={pctChange(data[h].value, data[h].compare as number)} polarity={polarity} label={`vs ${compareLabel.toLowerCase()}`} />
               </div>
             )}

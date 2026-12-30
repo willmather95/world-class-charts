@@ -288,3 +288,21 @@ export function lttb(ys: number[], threshold: number): number[] {
   keep.push(n - 1);
   return keep;
 }
+
+/** Lay out a strip of segments, each filled with thin bars. A segment's length is its share, except
+ *  that none goes under `min`; the larger ones give up that space. Bars sit at one pitch (bar plus a
+ *  4px gap, after 8px of padding), so no bar is thinner than 3px. */
+export function stripLayout(shares: number[], avail: number, maxBars = 72, min = 12) {
+  const small = new Set<number>();
+  let widths = shares.map(() => 0);
+  for (;;) {
+    const left = shares.reduce((a, s, i) => (small.has(i) ? a : a + s), 0) || 1;
+    const room = Math.max(0, avail - min * small.size);
+    widths = shares.map((s, i) => (small.has(i) ? min : (s / left) * room));
+    const next = widths.findIndex((w, i) => !small.has(i) && w < min);
+    if (next < 0 || small.size === shares.length) break;
+    small.add(next);
+  }
+  const pitch = Math.max(7, avail / maxBars);
+  return { widths, pitch, counts: widths.map((w) => Math.max(1, Math.floor((w - 4) / pitch))) };
+}

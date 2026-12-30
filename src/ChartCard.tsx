@@ -59,11 +59,11 @@ export function ChartCard({
   return (
     <section
       aria-busy={status === "loading" || undefined}
-      className={`wc-card relative @container h-fit min-w-0 rounded-wc-card bg-wc-surface font-wc text-wc-ink shadow-[var(--wc-shadow-card)] ring-1 ring-wc-hairline ${padded ? "p-5 @md:p-6" : ""} ${className}`}
+      className={`wc-card relative @container h-fit min-w-0 rounded-wc-card bg-wc-surface font-wc text-wc-ink shadow-[var(--wc-shadow-card)] ring-1 ring-wc-hairline ${padded ? "p-4 pb-6 @md:p-6" : ""} ${className}`}
     >
-      <header className={`mb-4 flex items-start justify-between gap-4 ${padded ? "" : "px-5 pt-5 @md:px-6 @md:pt-6"}`}>
+      <header className={`mb-4 flex items-start justify-between gap-4 ${padded ? "" : "px-4 pt-4 @md:px-6 @md:pt-6"}`}>
         <div className="min-w-0">
-          <h3 className="flex min-w-0 items-center gap-2 text-[16px] font-medium tracking-[-0.01em] @md:text-[17px]">
+          <h3 className="flex min-w-0 items-center gap-2 text-[16px] font-medium tracking-[-0.01em]">
             {icon}
             {crumb && (<><span className="shrink-0 text-wc-muted">{crumb}</span><span aria-hidden className="text-wc-hairline">/</span></>)}
             <span className="truncate">{title}</span>
@@ -84,13 +84,13 @@ export function ChartCard({
       )}
 
       {ready && (source || table) && (
-        <footer className={`mt-4 flex items-center justify-between gap-3 text-[12px] text-wc-muted ${padded ? "" : "px-5 pb-5 @md:px-6"}`}>
+        <footer className={`mt-4 flex items-center justify-between gap-3 text-[12px] text-wc-muted ${padded ? "" : "px-4 pb-6 @md:px-6"}`}>
           <span className="min-w-0">{source}</span>
           {table && showTable && (
             <button
               type="button"
               onClick={() => downloadCsv(table)}
-              className="wc-noprint ml-auto shrink-0 rounded-full px-2.5 py-1 font-medium text-wc-ink-2 ring-1 ring-wc-hairline transition-colors duration-[var(--wc-dur-press)] hover:bg-wc-surface-2 focus-visible:outline-2 focus-visible:outline-wc-focus"
+              className="wc-noprint ml-auto shrink-0 rounded-full px-3 py-1 font-medium text-wc-ink-2 ring-1 ring-wc-hairline transition-colors duration-[var(--wc-dur-press)] hover:bg-wc-surface-2 focus-visible:outline-2 focus-visible:outline-wc-focus"
             >
               Download CSV
             </button>
@@ -100,17 +100,17 @@ export function ChartCard({
               type="button"
               aria-expanded={showTable}
               onClick={() => setShowTable((s) => !s)}
-              className="wc-noprint shrink-0 rounded-full px-2.5 py-1 font-medium text-wc-ink-2 ring-1 ring-wc-hairline transition-colors duration-[var(--wc-dur-press)] hover:bg-wc-surface-2 focus-visible:outline-2 focus-visible:outline-wc-focus"
+              className="wc-noprint shrink-0 rounded-full px-3 py-1 font-medium text-wc-ink-2 ring-1 ring-wc-hairline transition-colors duration-[var(--wc-dur-press)] hover:bg-wc-surface-2 focus-visible:outline-2 focus-visible:outline-wc-focus"
             >
               {showTable ? "Hide data" : "View data"}
             </button>
           )}
         </footer>
       )}
-      {ready && table && <div className={padded ? "" : "px-5 pb-5 @md:px-6"}><DataTable spec={table} visible={showTable} /></div>}
+      {ready && table && <div className={padded ? "" : "px-4 pb-6 @md:px-6"}><DataTable spec={table} visible={showTable} /></div>}
       {/* Visible key help (Chartability: interaction cues). Shown only while a plot has keyboard
           focus, in the card's bottom padding, so nothing shifts. */}
-      {ready && <p aria-hidden className="wc-keyhint pointer-events-none absolute inset-x-5 bottom-1 truncate text-[12px] text-wc-muted @md:inset-x-6">{keyHint}{keys ? ` ${keys}` : ""}</p>}
+      {ready && <p aria-hidden className="wc-keyhint pointer-events-none absolute inset-x-4 bottom-1 truncate text-[12px] text-wc-muted @md:inset-x-6">{keyHint}{keys ? ` ${keys}` : ""}</p>}
       <div aria-live="polite" className="sr-only">{said}</div>
     </section>
   );
@@ -174,7 +174,7 @@ export function ErrorState({ height, text, onRetry }: { height: number; text?: s
         <p className="mt-2 text-[14px] font-medium text-wc-ink">Couldn&apos;t load this chart</p>
         <p className="mt-1 text-[13px] text-wc-muted">{text ?? "The data source didn't answer. Your data is safe."}</p>
         {onRetry && (
-          <button type="button" onClick={onRetry} className="mt-3 rounded-full bg-wc-ink px-3.5 py-1.5 text-[13px] font-medium text-wc-surface transition-transform duration-[var(--wc-dur-press)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wc-focus active:scale-95">
+          <button type="button" onClick={onRetry} className="mt-3 rounded-full bg-wc-ink px-4 py-2 text-[13px] font-medium text-wc-surface transition-transform duration-[var(--wc-dur-press)] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-wc-focus active:scale-95">
             Try again
           </button>
         )}
@@ -202,7 +202,7 @@ export function DeltaPill({ delta, kind = "percent", polarity = "up-good", text,
   const shown = text ?? fmtDelta(delta, kind);
   const word = delta > 0 ? "up" : delta < 0 ? "down" : "flat";
   return (
-    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-0.5 text-[12px] font-medium tabular-nums ${cls}`}>
+    <span className={`inline-flex items-center gap-1 whitespace-nowrap rounded-full px-2 py-1 text-[12px] font-medium tabular-nums ${cls}`}>
       <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round">
         {delta > 0 ? <path d="M5 8.5V1.8M2 4.6 5 1.6l3 3" /> : delta < 0 ? <path d="M5 1.5v6.7M2 5.4l3 3 3-3" /> : <path d="M1.5 5h7" />}
       </svg>
@@ -217,7 +217,7 @@ export function Stat({ label, value, tone = "ink", size = "lg", extra, center = 
   label: ReactNode; value: ReactNode; tone?: "ink" | "positive" | "negative"; size?: "sm" | "md" | "lg"; extra?: ReactNode; center?: boolean;
 }) {
   const color = tone === "positive" ? "text-wc-positive-ink" : tone === "negative" ? "text-wc-negative-ink" : "text-wc-ink";
-  const sz = size === "lg" ? "text-[28px] @md:text-[34px]" : size === "md" ? "text-[22px] @md:text-[26px]" : "text-[18px]";
+  const sz = size === "lg" ? "text-[28px] @md:text-[36px]" : size === "md" ? "text-[24px] @md:text-[28px]" : "text-[20px]";
   return (
     <div className="min-w-0">
       <div className={`text-[13px] text-wc-muted ${center ? "text-center" : ""}`}>{label}</div>
@@ -230,10 +230,16 @@ export function Stat({ label, value, tone = "ink", size = "lg", extra, center = 
 }
 
 /** Tooltip. Measures itself and stays inside the plot: flips left near the right edge, never covers the axis. */
-export function Tip({ x, y, bound, children }: { x: number; y: number; bound: number; children: ReactNode }) {
+export function Tip({ x, y, bound, floor, above, children }: {
+  x: number; y: number; bound: number; children: ReactNode;
+  /** Lowest y the tooltip may reach. Past it, the tooltip sits above `above` when there is room. */
+  floor?: number; above?: number;
+}) {
   const ref = useRef<HTMLDivElement>(null);
   const [w, setW] = useState(180);
-  useLayoutEffect(() => { if (ref.current) setW(ref.current.offsetWidth); });
+  const [ht, setHt] = useState(0);
+  useLayoutEffect(() => { if (ref.current) { setW(ref.current.offsetWidth); setHt(ref.current.offsetHeight); } });
+  const top = floor != null && above != null && y + ht > floor && above - ht >= 0 ? above - ht : y;
   let left = x + 14;
   if (left + w > bound) left = x - 14 - w;
   left = Math.max(0, Math.min(left, bound - w));
@@ -243,8 +249,8 @@ export function Tip({ x, y, bound, children }: { x: number; y: number; bound: nu
       role="presentation"
       aria-hidden
       data-wc-tip=""
-      className="wc-motion pointer-events-none absolute z-10 min-w-[160px] rounded-wc-tip bg-wc-tip-bg px-3 py-2.5 text-[13px] text-wc-tip-ink tabular-nums shadow-[0_10px_30px_-10px_rgba(0,0,0,0.35)] transition-[left,top] duration-[var(--wc-dur-focus)] ease-wc"
-      style={{ left, top: Math.max(0, y) }}
+      className="wc-motion pointer-events-none absolute z-10 min-w-[160px] rounded-wc-tip bg-wc-tip-bg px-3 py-3 text-[13px] text-wc-tip-ink tabular-nums shadow-[0_10px_30px_-10px_rgba(0,0,0,0.35)] transition-[left,top] duration-[var(--wc-dur-focus)] ease-wc"
+      style={{ left, top: Math.max(0, top) }}
     >
       {children}
     </div>
@@ -252,7 +258,7 @@ export function Tip({ x, y, bound, children }: { x: number; y: number; bound: nu
 }
 
 export const TipRow = ({ color, label, value, dashed, pat }: { color: string; label: ReactNode; value: ReactNode; dashed?: boolean; pat?: number }) => (
-  <div className="flex items-center gap-2 py-0.5">
+  <div className="flex items-center gap-2 py-1">
     <Swatch color={color} dashed={dashed} pat={pat} />
     <span className="text-wc-tip-muted">{label}</span>
     <b className="ml-auto pl-3 font-medium">{value}</b>
@@ -274,7 +280,7 @@ export const Swatch = ({ color, dashed = false, pat }: { color: string; dashed?:
 export function LegendKey({ items }: { items: { label: string; color: string; dashed?: boolean; pat?: number }[] }) {
   return (
     <ul className="flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-wc-muted">
-      {items.map((it) => <li key={it.label} className="flex items-center gap-1.5"><Swatch color={it.color} dashed={it.dashed} pat={it.pat} />{it.label}</li>)}
+      {items.map((it) => <li key={it.label} className="flex items-center gap-2"><Swatch color={it.color} dashed={it.dashed} pat={it.pat} />{it.label}</li>)}
     </ul>
   );
 }

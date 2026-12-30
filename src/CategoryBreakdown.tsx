@@ -6,7 +6,7 @@
 import { useState } from "react";
 import { ChartCard, SparseNote, type StateProps } from "./ChartCard";
 import { fmt, fmtPercent, type NumKind } from "./format";
-import { cat, catPat, soft, sum, useWidth } from "./lib";
+import { cat, catPat, soft, sum, useWidth, stripLayout } from "./lib";
 
 export type Category = { label: string; value: number };
 
@@ -28,7 +28,7 @@ export function CategoryBreakdown({
   kind?: NumKind;
   /** Atlassian and Carbon both cap distinct colors around 5-6. The rest becomes "Other". */
   maxCategories?: number;
-  /** Total thin bars across the strip. */
+  /** Most thin bars across the strip. Narrow cards draw fewer. */
   bars?: number;
   height?: number;
   source?: string;
@@ -37,40 +37,36 @@ export function CategoryBreakdown({
   const [hover, setHover] = useState<number | null>(null);
   const rows = groupOther(data, maxCategories);
   const total = sum(rows.map((r) => r.value));
-  const nBars = Math.max(rows.length * 3, Math.min(bars, Math.floor(width / 7)));
-  // Largest remainder so the bar counts always add up.
-  const raw = rows.map((d) => (d.value / (total || 1)) * nBars);
-  const counts = raw.map((r) => Math.max(1, Math.floor(r)));
-  let rest = nBars - sum(counts);
-  raw.map((r, i) => [r - Math.floor(r), i] as const).sort((a, b) => b[0] - a[0]).forEach(([, i]) => { if (rest-- > 0) counts[i]++; });
+  // 8px between segments.
+  const { widths: segs, counts, pitch } = stripLayout(rows.map((d) => d.value / (total || 1)), Math.max(0, width - 8 * (rows.length - 1)), bars);
   const table = rows.length ? { caption: title, columns: ["Category", "Value", "Share"], rows: rows.map((r) => [r.label, fmt(r.value, kind, { compact: false }), fmtPercent(r.value / total, 1)]) } : undefined;
 
   return (
     <ChartCard title={title} subtitle={subtitle ?? (total ? `${fmt(total, kind)} total` : undefined)} source={source} table={table} empty={!total} skeleton="rows" bodyHeight={height + 180} {...state}>
-      <div ref={wrap} className="flex gap-[6px]" style={{ height }} aria-hidden onPointerLeave={() => setHover(null)}>
+      <div ref={wrap} className="flex gap-2" style={{ height }} aria-hidden onPointerLeave={() => setHover(null)}>
         {rows.map((d, i) => {
           const n = counts[i];
-          const segW = (n / nBars) * width;
+          const segW = segs[i];
           const dim = hover != null && hover !== i;
           return (
-            <div key={d.label} className="wc-motion relative flex min-w-0 transition-opacity duration-[var(--wc-dur-focus)]" style={{ flex: n, opacity: dim ? 0.3 : 1 }} onPointerEnter={() => setHover(i)}>
+            <div key={d.label} className="wc-motion relative flex min-w-0 transition-opacity duration-[var(--wc-dur-focus)]" style={{ flex: `${segW} 1 0px`, opacity: dim ? 0.3 : 1 }} onPointerEnter={() => setHover(i)}>
               <span className="absolute inset-y-0 left-0 w-[3px] rounded-full" style={{ background: soft(d.color, 45) }} />
               {segW > 70 && (
-                <div className="absolute left-3 top-0.5 max-w-[calc(100%-12px)] text-[12px] leading-tight">
+                <div className="absolute left-3 top-1 max-w-[calc(100%-12px)] text-[12px] leading-tight">
                   <div className="truncate text-wc-muted">{d.label}</div>
-                  <div className="mt-0.5 text-[13px] font-medium tabular-nums text-wc-ink">{fmtPercent(d.value / total)}</div>
+                  <div className="mt-1 text-[13px] font-medium tabular-nums text-wc-ink">{fmtPercent(d.value / total)}</div>
                 </div>
               )}
-              <div className="flex w-full items-end gap-[3px] pl-[7px]">
+              <div className="flex w-full items-end gap-1 pl-2">
                 {Array.from({ length: n }, (_, k) => (
-                  <span key={k} className="wc-category-bar flex-1 rounded-full" style={{ background: k < n / 3 ? soft(d.color, 35) : k < (2 * n) / 3 ? soft(d.color, 65) : d.color, height: "56%" }} />
+                  <span key={k} className="wc-category-bar flex-1 rounded-full" style={{ maxWidth: pitch - 2, background: k === n - 1 ? d.color : k < n / 3 ? soft(d.color, 35) : k < (2 * n) / 3 ? soft(d.color, 65) : d.color, height: "56%" }} />
                 ))}
               </div>
             </div>
           );
         })}
       </div>
-      <ul className="mt-4 space-y-1.5 text-[14px]">
+      <ul className="mt-4 space-y-2 text-[14px]">
         {rows.map((d, i) => (
           <li key={d.label}>
             <div

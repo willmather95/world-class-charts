@@ -64,7 +64,7 @@ export function SparkTable({
           <tbody>
             {view.map((r) => (
               <tr key={r.label} className="border-b border-wc-hairline last:border-0 hover:bg-wc-surface-2/60">
-                <th scope="row" className="max-w-[180px] py-2.5 pr-2 text-left font-normal">
+                <th scope="row" className="max-w-[180px] py-3 pr-2 text-left font-normal">
                   <div className="truncate text-wc-ink">{r.label}</div>
                   {r.sublabel && <div className="truncate text-[12px] text-wc-muted">{r.sublabel}</div>}
                 </th>

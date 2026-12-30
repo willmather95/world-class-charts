@@ -97,7 +97,7 @@ export function SlopeChart({
             <div className="mb-1 text-[12px] text-wc-tip-muted">{rows[h].label}</div>
             <TipRow color={c.compare} label={fromLabel} value={fmt(rows[h].from, kind, { compact: false })} />
             <TipRow color={colorOf(rows[h], h)} label={toLabel} value={fmt(rows[h].to, kind, { compact: false })} />
-            <div className="mt-1.5 border-t border-white/10 pt-1.5 text-[12px]"><DeltaPill delta={chg(rows[h])} polarity={polarity} label={`vs ${fromLabel}`} /></div>
+            <div className="mt-2 border-t border-white/10 pt-2 text-[12px]"><DeltaPill delta={chg(rows[h])} polarity={polarity} label={`vs ${fromLabel}`} /></div>
           </Tip>
         )}
         <LiveRegion at={nav.pos} text={h != null && rows[h] ? say(rows[h]) : ""} />

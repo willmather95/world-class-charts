@@ -55,6 +55,8 @@ down this list.
 **Layout**
 - [ ] 390, 768 and 1440 all look intentional. No clipped labels. No horizontal page scroll.
 - [ ] Cards take their content's height. No blank band under a short chart in a grid row.
+- [ ] Dashboards: `dashboard-audit.md` deliverable done. Off-scale spacing and type count is 0,
+      or each kept value is named.
 - [ ] Dark mode looks designed, not inverted.
 - [ ] `tsc --noEmit` passes with strict, noUnusedLocals and noUnusedParameters.
 

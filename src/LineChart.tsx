@@ -175,7 +175,7 @@ function Plot({ title, ds, series, extra, grain, kind, highlight, zero, gaps, he
     <>
       {!fits && (
         <ul className="mb-3 flex flex-wrap gap-x-4 gap-y-1 text-[12px] text-wc-muted">
-          {lines.map((p) => <li key={series[p].key} className="flex items-center gap-1.5"><LineMark p={p} color={colorOf(p)} dash={dashOf(p)} />{series[p].label}</li>)}
+          {lines.map((p) => <li key={series[p].key} className="flex items-center gap-2"><LineMark p={p} color={colorOf(p)} dash={dashOf(p)} />{series[p].label}</li>)}
         </ul>
       )}
       <div
@@ -254,7 +254,7 @@ function Plot({ title, ds, series, extra, grain, kind, highlight, zero, gaps, he
           <Tip x={x(h)} y={padT} bound={width}>
             <div className="mb-1 text-[12px] text-wc-tip-muted">{fmtDate(ds[h], grain)}</div>
             {rows.map(({ p, v }) => (
-              <div key={p} data-wc-tip-row="" className="flex items-center gap-2 py-0.5">
+              <div key={p} data-wc-tip-row="" className="flex items-center gap-2 py-1">
                 <LineMark p={p} color={colorOf(p)} dash={dashOf(p)} />
                 <span className={p === sel ? "font-medium" : "text-wc-tip-muted"}>{series[p].label}</span>
                 <b className="ml-auto pl-3 font-medium">{v == null ? "n/a" : fmt(v, kind, { compact: false })}</b>

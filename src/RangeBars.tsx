@@ -137,7 +137,7 @@ export function RangeBars({
               <TipRow color={c.accent} label={toL} value={d.to == null ? "No data" : fmt(d.to, kind, { compact: false })} />
               {!dumb && d.marker != null && <TipRow color={c.ink} label={markerLabel} value={fmt(d.marker, kind, { compact: false })} />}
               {d.from != null && d.to != null && (
-                <div className="mt-1.5 flex items-center justify-between gap-3 border-t border-white/10 pt-1.5 text-[12px]">
+                <div className="mt-2 flex items-center justify-between gap-3 border-t border-white/10 pt-2 text-[12px]">
                   <span className="text-wc-tip-muted">{dumb ? "Change" : "Spread"}</span>
                   <b className="font-medium">{dumb ? (kind === "percent" ? fmtDelta((d.to - d.from) * 100, "points") : fmtDelta(d.to - d.from, kind, { compact: false })) : fmt(d.to - d.from, kind, { compact: false })}</b>
                 </div>

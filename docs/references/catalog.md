@@ -5,6 +5,9 @@ a screenshot and says "make one like that".
 
 | Pattern | Looks like | Start from | Notes |
 |---|---|---|---|
+| Owner dashboard | Result, contributions, comparisons and stats | `DashboardPage` | Pass `dashboardHeadline` for wording and tone. Show issues first on phones. Set `tv` for a wall screen |
+| Contributions | A named ledge for each signed change | `ClimbChart` | Supply both totals so the reader sees any gap |
+| Groups with different benchmarks | Bars on a shared scale with a heading per group | `BaselineBars` | Set `kind` and name each benchmark in `comparedWith` |
 | Total value over time | Big number, change pill, area line | `TrendAreaChart` | Add `compare` for last period |
 | Balance with goal | Area line with a dashed goal | `TrendAreaChart` `target` | |
 | Forecast | Line that turns dashed in a shaded range | `TrendAreaChart` `forecastFrom` | |

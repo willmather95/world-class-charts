@@ -1,6 +1,8 @@
 "use client";
 // world-class-charts: shared hooks, motion, scales and paths. No chart library needed.
-import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { isNum, niceTicks } from "./math";
+export { isNum, niceTicks };
 
 /* ---------- Color: SVG reads the semantic tokens directly ---------- */
 export const c = {
@@ -173,24 +175,8 @@ export function pickIndices(n: number, max: number): number[] {
 }
 
 /* ---------- Scales ---------- */
-/** A real, finite number: false for null, undefined, NaN and Infinity. */
-export const isNum = (v: unknown): v is number => Number.isFinite(v);
 export const clamp = (v: number, lo: number, hi: number) => Math.min(hi, Math.max(lo, v));
 export const sum = (xs: number[]) => xs.reduce((a, b) => a + b, 0);
-
-/** Nice tick values from lo to hi (1, 2, 2.5, 5 x 10^n steps). Bars must pass lo = 0. */
-export function niceTicks(lo: number, hi: number, count = 4): number[] {
-  if (!isFinite(lo) || !isFinite(hi)) return [0, 1];
-  if (lo === hi) { hi = lo === 0 ? 1 : lo + Math.abs(lo) * 0.5; if (lo > 0) lo = 0; }
-  const raw = (hi - lo) / Math.max(1, count);
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag;
-  const start = Math.floor(lo / step) * step;
-  const end = Math.ceil(hi / step) * step;
-  const out: number[] = [];
-  for (let v = start; v <= end + step / 2; v += step) out.push(Math.round(v / step) * step);
-  return out;
-}
 
 export const scaleLinear = (d0: number, d1: number, r0: number, r1: number) => (v: number) =>
   d1 === d0 ? (r0 + r1) / 2 : r0 + ((v - d0) / (d1 - d0)) * (r1 - r0);
@@ -305,4 +291,15 @@ export function stripLayout(shares: number[], avail: number, maxBars = 72, min =
   }
   const pitch = Math.max(7, avail / maxBars);
   return { widths, pitch, counts: widths.map((w) => Math.max(1, Math.floor((w - 4) / pitch))) };
+}
+
+/** Touch selection survives pointer-up. Dismiss it even when a tap outside doesn't move focus. */
+export function useClearOutside(plot: RefObject<HTMLElement | null>, select: (i: null) => void) {
+  useEffect(() => {
+    const clear = (e: PointerEvent) => {
+      if (!plot.current?.contains(e.target as Node)) select(null);
+    };
+    document.addEventListener("pointerdown", clear);
+    return () => document.removeEventListener("pointerdown", clear);
+  }, [plot, select]);
 }

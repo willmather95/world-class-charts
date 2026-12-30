@@ -113,7 +113,7 @@ function Dashboard({
           </header>
           <Root aria-labelledby={id + "-title"} aria-busy={status === "loading" || undefined} className={`flex flex-1 flex-col gap-3 ${ready ? "justify-between" : "justify-center"}`}>
             {ready ? <>{heading}
-            {hero && <section aria-label={heroLabel} className="[&_.wc-card]:rounded-none [&_.wc-card]:p-0! [&_.wc-card]:shadow-none [&_.wc-card]:ring-0 [&_.wc-card>footer]:hidden [&_.wc-card>header]:mb-2">{!embedded && <h2 className="sr-only">{heroLabel}</h2>}{hero}</section>}
+            {hero && <section aria-label={embedded ? heroLabel : undefined} aria-labelledby={embedded ? undefined : id + "-hero"} className="[&_.wc-card]:rounded-none [&_.wc-card]:p-0! [&_.wc-card]:shadow-none [&_.wc-card]:ring-0 [&_.wc-card>footer]:hidden [&_.wc-card>header]:mb-2">{!embedded && <h2 id={id + "-hero"} className="sr-only">{heroLabel}</h2>}{hero}</section>}
             <div className="grid grid-cols-[1fr_2fr] items-start gap-8 border-t border-wc-hairline pt-3">
               <section className="text-[16px] leading-6">
                 <Subhead className={issues.length ? "font-medium text-wc-negative-ink" : "font-medium"}>{issues.length ? "Needs attention" : "Nothing needs attention"}</Subhead>

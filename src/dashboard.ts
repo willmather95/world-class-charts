@@ -1,7 +1,7 @@
 // The chart, keyboard readout and export use the same calculations.
-import { useEffect, type RefObject } from "react";
+// Server pages call these. Keep React and every "use client" file out of the imports.
 import { fmt, fmtDelta, fmtPercent, pctChange, tone, type Polarity, type NumKind } from "./format";
-import { isNum, niceTicks } from "./lib";
+import { isNum, niceTicks } from "./math";
 
 export type Reading = { label: string; value: number | null };
 export type Contributor = Reading & { /** Optional context under the signed change. */ note?: string };
@@ -110,15 +110,4 @@ export function dashboardSupport({start, end, contributors, previousLabel, kind 
   const leads = contributors.filter(s => isNum(s.value) && ticks(s.value, kind) / net > .5);
   if (leads.length === 1 && leads[0].label.trim())
     return `${leads[0].label} drove most of the ${net > 0 ? "gain over" : "decline from"} ${previousLabel}.`;
-}
-
-/** Touch selection survives pointer-up. Dismiss it even when a tap outside doesn't move focus. */
-export function useClearOutside(plot: RefObject<HTMLElement | null>, select: (i: null) => void) {
-  useEffect(() => {
-    const clear = (e: PointerEvent) => {
-      if (!plot.current?.contains(e.target as Node)) select(null);
-    };
-    document.addEventListener("pointerdown", clear);
-    return () => document.removeEventListener("pointerdown", clear);
-  }, [plot, select]);
 }

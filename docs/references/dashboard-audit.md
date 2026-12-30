@@ -17,7 +17,7 @@ Pass up to three issues in `attention`. Use an empty list only after checking. U
 `empty` when data is unavailable. Set `embedded` inside a page that already has a main heading.
 
 On wide screens, put `ClimbChart` under the headline. Name each ledge. Keep the start and end
-totals, axis note and any unexplained gap visible. The scale covers at least 12% of
+totals, axis note and any unexplained gap visible. The scale covers at least about 12% of
 the starting total, so a small change stays small. Above eight contributors, keep the seven largest absolute changes in their original
 order. The table keeps every row.
 

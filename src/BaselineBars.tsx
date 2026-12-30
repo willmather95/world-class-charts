@@ -1,10 +1,10 @@
 "use client";
 import { useCallback, useId, useRef, useState } from "react";
 import { ChartCard, type StateProps } from "./ChartCard";
-import { baselineTicks, compareRow, exact, useClearOutside, type BaselineGroup } from "./dashboard";
+import { baselineTicks, compareRow, exact, type BaselineGroup } from "./dashboard";
 import { axisFormatter, fmtDelta, tone, type NumKind, type Polarity } from "./format";
 import { LiveRegion, usePlotNav } from "./interaction";
-import { c, isNum, scaleLinear } from "./lib";
+import { c, isNum, scaleLinear, useClearOutside } from "./lib";
 
 export interface BaselineBarsProps extends StateProps {
   title: string;

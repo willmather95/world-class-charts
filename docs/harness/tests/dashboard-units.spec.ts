@@ -1,4 +1,5 @@
 import { test, expect } from "@playwright/test";
+import { readdirSync, readFileSync } from "node:fs";
 import { baselineTicks, climbSteps, compareRow, dashboardHeadline } from "../src/templates/dashboard";
 import * as math from "../src/templates/dashboard";
 import { createElement as el } from "react";
@@ -179,4 +180,22 @@ test("an embedded TV page adds no second main, and the climb table ends without 
   expect(renderToString(el(DashboardPage, { ...props, tv: true, embedded: true }))).not.toContain("<main");
   const html = renderToString(el(ClimbChart, { title: "S", start: { label: "A", value: 98765432.1 }, end: { label: "B", value: 0 }, contributors: steps(-98765432, -.07, -.03) }));
   expect(html).not.toMatch(/<td[^>]*>&[lg]t;/);
+});
+
+// Next.js server pages import index.ts. A file without "use client" that uses a React hook, or calls
+// a function from a "use client" file, fails `next build`.
+test("server-safe files stay free of hooks and client-only helpers", () => {
+  const dir = new URL("../src/templates/", import.meta.url);
+  const files = readdirSync(dir).filter(f => /\.tsx?$/.test(f) && f !== "index.ts");
+  const read = (f: string) => readFileSync(new URL(f, dir), "utf8");
+  const isClient = (f: string) => read(f).startsWith('"use client"');
+  const server = files.filter(f => !isClient(f));
+  expect(server).toEqual(expect.arrayContaining(["dashboard.ts", "format.ts", "math.ts"]));
+  const bad: string[] = [];
+  for (const f of server) for (const [, names, from] of read(f).matchAll(/(?:import|export)\s+(?!type\b)([^;]*?)\s+from\s+"([^"]+)"/g)) {
+    const values = names.replace(/[{}]/g, "").split(",").filter(n => n.trim() && !n.trim().startsWith("type "));
+    const target = files.find(x => x.replace(/\.tsx?$/, "") === from.replace("./", ""));
+    if (values.length && (from === "react" || (target && isClient(target)))) bad.push(`${f} <- ${from}`);
+  }
+  expect(bad).toEqual([]);
 });

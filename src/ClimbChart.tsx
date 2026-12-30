@@ -1,10 +1,10 @@
 "use client";
 import { useId, type ReactNode } from "react";
 import { ChartCard, SparseNote, type StateProps } from "./ChartCard";
-import { climbSteps, exact, rounded, useClearOutside, type ClimbStep, type Contributor, type Reading } from "./dashboard";
+import { climbSteps, exact, rounded, type ClimbStep, type Contributor, type Reading } from "./dashboard";
 import { tone, type NumKind, type Polarity } from "./format";
 import { LiveRegion, usePlotNav } from "./interaction";
-import { c, isNum, scaleLinear, useWidth } from "./lib";
+import { c, isNum, scaleLinear, useWidth, useClearOutside } from "./lib";
 
 export interface ClimbChartProps extends StateProps {
   title: string;

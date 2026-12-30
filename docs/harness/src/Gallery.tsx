@@ -88,7 +88,7 @@ function Set({ dark, title, brand }: { dark?: boolean; title: string; brand?: st
           { label: "Churn", value: 0.021, kind: "percent", delta: 0.004, polarity: "down-good", note: "Monthly" },
           { label: "NPS", value: null, note: "Survey opens Nov 3" },
         ]} source="Sample data" /></Wide>
-        <Span2><TrendAreaChart title="Monthly revenue" subtitle="Up 31% on last year, and on track for the goal" data={trend} kind="currency" valueLabel="2026" compareLabel="2025"
+        <Span2><TrendAreaChart title="Monthly revenue" subtitle="October is up 37% on last year and past the goal" data={trend} kind="currency" valueLabel="2026" compareLabel="2025"
           target={{ value: 9000, label: "Goal" }} annotations={[{ index: 5, text: "Price change" }]} forecastFrom={9} source="Billing system, sample" /></Span2>
         <Span2><TrendAreaChart title="Bookings forecast" subtitle="The range widens the further out we look" data={fc} valueLabel="Bookings" bandLabel="80% forecast range"
           events={[{ index: 3, text: "App launch" }, { index: 7, text: "Outage" }]} forecastFrom={11} source="Sample data" /></Span2>
@@ -103,7 +103,7 @@ function Set({ dark, title, brand }: { dark?: boolean; title: string; brand?: st
           { label: "Acme", from: 0.18, to: 0.27 }, { label: "Globex", from: 0.31, to: 0.24 }, { label: "Initech", from: 0.22, to: 0.21 },
           { label: "Umbrella", from: 0.14, to: 0.16 }, { label: "Hooli", from: 0.1, to: 0.08 },
         ]} source="Sample data" />
-        <Span2><Waterfall title="Profit bridge" subtitle="Price gains covered the cost rise" kind="currency" start={{ label: "2025", value: 420000 }} endLabel="2026" steps={[
+        <Span2><Waterfall title="Profit bridge" subtitle="Volume and price gains covered higher costs" kind="currency" start={{ label: "2025", value: 420000 }} endLabel="2026" steps={[
           { label: "Volume", value: 64000 }, { label: "Price", value: 91000 }, { label: "Costs", value: -118000 }, { label: "FX", value: -22000 }, { label: "Other", value: 9000 },
         ]} source="Sample data" /></Span2>
         <Span2><Waterfall title="Cost bridge" subtitle="Lower cost is the goal. Savings are the good news" kind="currency" polarity="down-good" start={{ label: "2025", value: 800000 }} endLabel="2026" steps={[

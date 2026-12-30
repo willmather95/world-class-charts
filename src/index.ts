@@ -3,6 +3,7 @@ export * from "./ChartCard";
 export * from "./interaction";
 export * from "./format";
 export * from "./lib";
+export { isNum, niceTicks } from "./math";
 export * from "./TrendAreaChart";
 export * from "./PairedBars";
 export * from "./StackedBars";

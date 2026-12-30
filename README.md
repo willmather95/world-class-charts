@@ -6,6 +6,8 @@
 
 The same page on [desktop](docs/images/dashboard.png) and on a [phone](docs/images/dashboard-phone.png). The company and its numbers are made up.
 
+![Nine of the charts: revenue against a goal, market share, a budget, a waterfall and more](docs/images/charts.png)
+
 15 of the charts work with the arrow keys. The other 7 show their values as text.
 
 Built for React 19 and Tailwind CSS v4. MIT licensed.
@@ -14,7 +16,13 @@ Built for React 19 and Tailwind CSS v4. MIT licensed.
 
 Pick one.
 
-**Copy the source (simplest).** Copy `src/` into your app, for example to `components/charts/`.
+**Copy the source (simplest).** From your app's folder:
+
+```bash
+git clone https://github.com/willmather95/world-class-charts ../world-class-charts
+mkdir -p components
+cp -R ../world-class-charts/src components/charts
+```
 
 **Install from GitHub.**
 
@@ -70,7 +78,7 @@ const revenue = [
 
 export function Dashboard() {
   return (
-    <div className="grid gap-4 md:grid-cols-2">
+    <div className="grid gap-4 p-4 md:grid-cols-2">
       <KpiSparkCard
         title="Signups"
         value={1284}
@@ -97,7 +105,7 @@ Date labels use the runtime's time zone. When you server-render, the server and 
 
 ## Build a whole dashboard
 
-`DashboardPage` puts the result first, then what changed, then what needs attention. `dashboardHeadline` writes the headline from your numbers and picks its color, so the words cannot disagree with the data.
+`DashboardPage` puts the result first, then what changed, then what needs attention. On a phone, what needs attention moves up to second. You write the opening words of the headline. `dashboardHeadline` adds the amount, the comparison with your goal and the color.
 
 ```tsx
 import { BaselineBars, ClimbChart, DashboardPage, dashboardHeadline } from "world-class-charts";
@@ -136,9 +144,9 @@ export function Report() {
 }
 ```
 
-Add `tv` for a wall screen. The page then fits one screen and drops the buttons, the detail and the footer. It does not reload its own data, so your app has to do that. The full sample is in `docs/harness/src/Dashboard.tsx`.
+Add `tv` for a wall screen. The page then fits one screen and drops the buttons, the detail and the footer. It does not reload its own data, so your app has to do that. To see the full sample, build the checker ([steps below](#docs)) and open `dist/dashboard.html`, or `dist/dashboard.html?tv` for the TV. Its code is in [`docs/harness/src/Dashboard.tsx`](docs/harness/src/Dashboard.tsx).
 
-To check any dashboard you build, follow `docs/references/dashboard-audit.md`. `perl scripts/offscale.pl FILE...` counts spacing and type sizes that are off the scale.
+To check any dashboard you build, follow the [dashboard audit](docs/references/dashboard-audit.md). `perl scripts/offscale.pl FILE...` counts spacing and type sizes that are off the scale.
 
 ## Components
 
@@ -154,7 +162,7 @@ To check any dashboard you build, follow `docs/references/dashboard-audit.md`. `
 | `GoalProgress` | Progress to a goal, with a pace marker |
 | `BudgetCard` | Used vs limit |
 | `CategoryBreakdown` | Share by category |
-| `RadialBars` | A hero ring of wedges |
+| `RadialBars` | Months or places compared around a ring |
 | `CalendarHeatmap` | Activity by day |
 | `SparkTable` | Ranked table with sparklines |
 | `KpiSparkCard` | One hero number with a sparkline |
@@ -172,7 +180,7 @@ Shared parts are exported too: `ChartCard`, `Tip`, `DataTable`, `ChartPrefs` and
 
 ## Dark mode and theming
 
-Add `class="dark"` or `data-theme="dark"` to a parent element. The tokens switch for you.
+Add `class="dark"` or `data-theme="dark"` to a parent element. The tokens switch for you. The charts do not follow the system setting on their own.
 
 To apply a brand, remap the `--wc-*` tokens. Never pass hex values to a chart. Start from `src/themes/brand-example.css`, then follow `docs/references/theming.md`. With the package, import the example as `world-class-charts/themes/brand-example.css`.
 
@@ -190,9 +198,9 @@ The templates stay in the clone, in `src/` one level above `SKILL.md`. The check
 
 ## Docs
 
-- `docs/SKILL.md`: the full recipe, from picking a chart to shipping it
-- `docs/references/`: guides for chart choice, formatting, labeling, interaction, accessibility, states, responsive layout, motion, dark mode, Recharts, dashboard audits and QA
-- `docs/harness/`: the checker, with a strict typecheck, a contrast test, Playwright and axe tests, and a Recharts demo
+- [`docs/SKILL.md`](docs/SKILL.md): the full recipe, from picking a chart to shipping it
+- [`docs/references/`](docs/references): guides for chart choice, formatting, labeling, interaction, accessibility, states, responsive layout, motion, dark mode, Recharts, dashboard audits and QA
+- [`docs/harness/`](docs/harness): the checker, with a strict typecheck, a contrast test, Playwright and axe tests, and a Recharts demo
 
 The checker lives in the repo, not in the installed package (the package ships `src`, `SKILL.md` and the references). Clone the repo to run it. It uses your installed Chrome, or set `CHROME_PATH`:
 

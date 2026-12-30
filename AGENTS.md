@@ -24,7 +24,7 @@ From `docs/harness`: `npm i`, `./build.sh` (runs `sync.sh`, which copies `src/` 
 No deploy and no npm publish. Consumers copy `src/` or run `npm i github:willmather95/world-class-charts`. Remotes: `origin` is private; `public` is `willmather95/world-class-charts`. Pushing to `public` makes it public; ask first. The `.githooks/pre-push` guard blocks a public push whose commits contain `AGENTS.local.md`, `.env*` or private paths. Enable it once per clone: `git config core.hooksPath .githooks`.
 
 ## Gotchas
-- `src/lib.ts` needs `"use client"`, or copied source fails `next build` from a server page.
+- `src/lib.ts` needs `"use client"`, or copied source fails `next build` from a server page. `dashboard.ts`, `format.ts` and `math.ts` must stay without it, and import no hook and no `"use client"` file, because server pages call them. A unit test checks this.
 - Tailwind v4 skips gitignored files even under `@source "./"`. A gitignored synced folder silently loses its utilities; add an explicit `@source`.
 - Never pass hex values to a chart. Remap `--wc-*` tokens (see `docs/references/theming.md`).
 - Dark mode is `class="dark"` or `data-theme="dark"` on a parent.

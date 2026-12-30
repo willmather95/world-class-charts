@@ -42,11 +42,11 @@ You need `react` and `tailwindcss` v4 in your app. Both are peer dependencies. T
 
 Import `tokens.css` once, in your global CSS, right after Tailwind.
 
-If you copied the source:
+If you copied the source, point to that folder from your CSS file. In most apps the CSS sits one folder down:
 
 ```css
 @import "tailwindcss";
-@import "./components/charts/tokens.css";
+@import "../components/charts/tokens.css";
 ```
 
 If you installed the package, use the package path. Also add `@source`, because Tailwind does not scan `node_modules`. The path is relative to this CSS file, so adjust it to match your project:
@@ -59,10 +59,10 @@ If you installed the package, use the package path. Also add `@source`, because 
 
 ## Import the components
 
-Everything comes from one entry point. With the copied source, import from your own folder:
+Everything comes from one entry point. With the copied source, import from your own folder. The path is relative to the file you are editing:
 
 ```tsx
-import { KpiSparkCard, TrendAreaChart } from "./components/charts";
+import { KpiSparkCard, TrendAreaChart } from "../components/charts";
 ```
 
 With the package:
@@ -144,7 +144,7 @@ export function Report() {
 }
 ```
 
-Add `tv` for a wall screen. The page then fits one screen and drops the buttons, the detail and the footer. It does not reload its own data, so your app has to do that. To see the full sample, build the checker ([steps below](#docs)) and open `dist/dashboard.html`, or `dist/dashboard.html?tv` for the TV. Its code is in [`docs/harness/src/Dashboard.tsx`](docs/harness/src/Dashboard.tsx).
+Add `tv` for a wall screen. The page then fits one screen and drops the buttons, the detail and the footer. It does not reload its own data, so your app has to do that. To see the full sample, build the checker ([steps below](#docs)) and open `docs/harness/dist/dashboard.html`, adding `?tv` for the TV. Its code is in [`docs/harness/src/Dashboard.tsx`](docs/harness/src/Dashboard.tsx).
 
 To check any dashboard you build, follow the [dashboard audit](docs/references/dashboard-audit.md). `perl scripts/offscale.pl FILE...` counts spacing and type sizes that are off the scale.
 
@@ -182,7 +182,7 @@ Shared parts are exported too: `ChartCard`, `Tip`, `DataTable`, `ChartPrefs` and
 
 Add `class="dark"` or `data-theme="dark"` to a parent element. The tokens switch for you. The charts do not follow the system setting on their own.
 
-To apply a brand, remap the `--wc-*` tokens. Never pass hex values to a chart. Start from `src/themes/brand-example.css`, then follow `docs/references/theming.md`. With the package, import the example as `world-class-charts/themes/brand-example.css`.
+To apply a brand, remap the `--wc-*` tokens. Never pass hex values to a chart. Start from the [example brand](src/themes/brand-example.css), then follow the [theming guide](docs/references/theming.md). With the package, import the example as `world-class-charts/themes/brand-example.css`.
 
 ## Use it as an agent skill
 
